@@ -4,7 +4,7 @@
 
 _Two drafts, side by side._
 
-[简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
+**English** | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
 <a href="https://community.obsidian.md/plugins/bigao"><img src="img/open-in-obsidian-button.svg" alt="Open Collate in Obsidian" width="150"></a>
 

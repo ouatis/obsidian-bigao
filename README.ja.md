@@ -4,7 +4,7 @@
 
 _2 つの草稿を、並べて見比べる。_
 
-[English](./README.md) | [简体中文](./README.zh-CN.md)
+[English](./README.md) | [简体中文](./README.zh-CN.md) | **日本語**
 
 <a href="https://community.obsidian.md/plugins/bigao"><img src="img/open-in-obsidian-button.svg" alt="Obsidian で Collate を開く" width="150"></a>
 
