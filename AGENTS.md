@@ -27,7 +27,7 @@ npm run verify
 - `src/components/bigao_compare_file_modal.ts`：对照稿选择器。
 - `src/components/bigao_panel_render.ts`：全文差异 DOM 渲染和行定位。
 - `src/data/panel_differences.ts`、`src/utils/word_diff.ts`：有界差异算法与中英文分词。
-- `panel-render-limit.test.mjs`、`source-bundle.test.mjs`、`inline-diff-runtime.test.mjs`：bundle 回归与行内差异运行时测试；`scripts/obsidian-smoke.mjs`：独立桌面运行验证。
+- `test/panel-render-limit.test.mjs`、`test/source-bundle.test.mjs`、`test/inline-diff-runtime.test.mjs`：bundle 回归与行内差异运行时测试；`scripts/obsidian-smoke.mjs`：独立桌面运行验证。
 
 ## 必须保留的本地行为
 

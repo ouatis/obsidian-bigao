@@ -16,7 +16,7 @@ import { build } from "esbuild";
 // the historical frozen bundle: editor-buffer precedence, comparison
 // limits, render revisioning and cursor following.
 
-const pluginDir = dirname(fileURLToPath(import.meta.url));
+const pluginDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const unminifiedBuildOptions = {
   absWorkingDir: pluginDir,
   entryPoints: ["src/main.ts"],

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = dirname(fileURLToPath(import.meta.url));
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const builtBundle = await readFile(join(root, 'dist', 'main.js'), 'utf8');
 const comparisonLimitSource = await readFile(join(root, 'src', 'data', 'comparison_limits.ts'), 'utf8');
 const readableBundle = builtBundle.replace(/\\u([\da-f]{4})/gi, (_match, codePoint) =>

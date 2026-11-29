@@ -67,3 +67,7 @@ npm ci && npm run verify
 ## ライセンス
 
 上流に準じて MIT です。Collate は Till Friebe 氏の [obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff) をベースにしており、復元基準は上流の `1.1.2` タグ（`d566ded402f72e1508f33b640d6f96d7c32c9a00`）です。元の著作権表記およびライセンス本文は [LICENSE](LICENSE) に保持しています。
+
+## その他のプロジェクト
+
+[Scriptorium](https://github.com/ouatis/obsidian-scriptorium)（長文読書・執筆向け Obsidian テーマ） · [Desk Lamp](https://github.com/ouatis/obsidian-desklamp)（Obsidian 執筆フォーカスプラグイン） · [Skill Switchboard](https://github.com/ouatis/obsidian-skill-switchboard)（Agent Skills 同期・配布プラグイン） · [SIGIL](https://github.com/ouatis/hugo-theme-sigil)（ミニマルな Hugo ブログテーマ） · [プロジェクト一覧](https://ouatis.com/projects/)

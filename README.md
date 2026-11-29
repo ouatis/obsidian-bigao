@@ -109,3 +109,7 @@ MIT, following upstream. Collate is based on
 Till Friebe; the restoration baseline is the upstream `1.1.2` tag
 (`d566ded402f72e1508f33b640d6f96d7c32c9a00`). The original copyright and
 license text are preserved in [LICENSE](LICENSE).
+
+## More from SigiL
+
+[Scriptorium](https://github.com/ouatis/obsidian-scriptorium) (Obsidian long-form theme) · [Desk Lamp](https://github.com/ouatis/obsidian-desklamp) (Obsidian focus-mode plugin) · [Skill Switchboard](https://github.com/ouatis/obsidian-skill-switchboard) (Agent Skills sync plugin) · [SIGIL](https://github.com/ouatis/hugo-theme-sigil) (Minimal Hugo blog theme) · [All projects](https://ouatis.com/projects/)
