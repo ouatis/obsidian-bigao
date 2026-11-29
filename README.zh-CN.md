@@ -4,7 +4,7 @@
 
 _两份稿子，并排放着。_
 
-[English](./README.md)
+[English](./README.md) | [日本語](./README.ja.md)
 
 <a href="https://community.obsidian.md/plugins/bigao"><img src="img/open-in-obsidian-button.svg" alt="Open Collate in Obsidian" width="150"></a>
 
