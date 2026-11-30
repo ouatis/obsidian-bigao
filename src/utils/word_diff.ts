@@ -36,6 +36,39 @@ function fallbackTokens(value: string): string[] {
 	return tokens.filter(Boolean);
 }
 
+const segmenterCache = new Map<string, Intl.Segmenter>();
+
+function getHostLocale(): string {
+	try {
+		const host = (typeof window !== 'undefined' ? window : Object) as unknown as {
+			moment?: { locale(): string };
+		};
+		return host.moment?.locale()?.toLowerCase() ?? '';
+	} catch {
+		return '';
+	}
+}
+
+/** Pick an Intl.Segmenter locale that fits the script in `value`. */
+export function detectSegmenterLocale(value: string, hostLocale = getHostLocale()): string {
+	if (/[\u3040-\u30FF\u31F0-\u31FF]/.test(value)) return 'ja';
+	if (/[\uAC00-\uD7AF\u1100-\u11FF]/.test(value)) return 'ko';
+	if (/[\u3400-\u9FFF\uF900-\uFAFF]/.test(value)) {
+		if (/^zh[-_](tw|hk|mo|hant)\b/i.test(hostLocale)) return 'zh-Hant';
+		return 'zh-Hans';
+	}
+	return 'en';
+}
+
+function getSegmenter(locale: string): Intl.Segmenter {
+	let segmenter = segmenterCache.get(locale);
+	if (!segmenter) {
+		segmenter = new Intl.Segmenter(locale, { granularity: 'word' });
+		segmenterCache.set(locale, segmenter);
+	}
+	return segmenter;
+}
+
 export function tokenizeWords(
 	value: string,
 	useChineseSegmentation = chineseDiffEnabled()
@@ -43,8 +76,9 @@ export function tokenizeWords(
 	if (!value) return [];
 	if (useChineseSegmentation && typeof Intl.Segmenter === 'function') {
 		try {
+			const locale = detectSegmenterLocale(value);
 			const segments = Array.from(
-				new Intl.Segmenter('zh-Hans', { granularity: 'word' }).segment(value),
+				getSegmenter(locale).segment(value),
 				(segment) => segment.segment
 			);
 			if (segments.length) return segments.filter(Boolean);

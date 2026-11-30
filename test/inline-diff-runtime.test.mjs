@@ -192,3 +192,76 @@ test('renders word highlights in both visible Markdown panes without changing ei
 	assert.equal(sourceLeaf.view.editor.getValue(), 'the bright moon');
 	assert.equal(compareLeaf.view.editor.getValue(), 'the quiet moon');
 });
+
+test('notifies once when inline split comparison exceeds the 4000-line cap', () => {
+	const pendingTimers = new Map();
+	let nextTimerId = 0;
+	const notices = [];
+	class FakeNotice {
+		constructor(message) { notices.push(message); }
+	}
+	let sourceText = `${'line\n'.repeat(4001)}end`;
+	const compareText = 'short note';
+	const makeLeaf = (path, getText) => ({
+		view: { file: { path }, editor: { getValue: getText } },
+	});
+	const sourceLeaf = makeLeaf('long.md', () => sourceText);
+	const compareLeaf = makeLeaf('short.md', () => compareText);
+	const pendingMap = new Map([
+		[compareLeaf, {
+			comparePath: 'short.md',
+			sourcePath: 'long.md',
+			direction: 'vertical',
+			sourceLeaf,
+		}],
+	]);
+	const windowApi = {
+		__bigaoSplitComparisonsV1: pendingMap,
+		moment: { locale: () => 'en' },
+		setTimeout(callback) {
+			const id = ++nextTimerId;
+			pendingTimers.set(id, callback);
+			return id;
+		},
+		clearTimeout(id) { pendingTimers.delete(id); },
+	};
+	const module = { exports: {} };
+	new Function('require', 'module', 'window', 'document', 'activeDocument', 'console', helperBundle)(
+		(id) => id === 'obsidian' ? { Notice: FakeNotice } : {},
+		module,
+		windowApi,
+		{},
+		{},
+		{ error(...args) { throw new Error(String(args[0])); } },
+	);
+	const app = {
+		workspace: {
+			getLeavesOfType: () => [sourceLeaf, compareLeaf],
+			on() { return {}; },
+		},
+		vault: { on() { return {}; } },
+	};
+	const flush = () => {
+		while (pendingTimers.size) {
+			const [id, callback] = pendingTimers.entries().next().value;
+			pendingTimers.delete(id);
+			callback();
+		}
+	};
+	module.exports.registerInlineDiffRuntime({ app, registerEvent() {}, register() {} });
+	flush();
+	assert.equal(notices.length, 1, 'should notify once when exceeding MAX_PANEL_LINES');
+	assert.match(notices[0], /4000/);
+
+	module.exports.scheduleInlineDiffRefresh(app, 0);
+	flush();
+	assert.equal(notices.length, 1, 'repeated refreshes on the same oversized pair should not spam notices');
+
+	sourceText = 'short again';
+	module.exports.scheduleInlineDiffRefresh(app, 0);
+	flush();
+	sourceText = `${'line\n'.repeat(4001)}end`;
+	module.exports.scheduleInlineDiffRefresh(app, 0);
+	flush();
+	assert.equal(notices.length, 2, 'should notify again if the note drops below the cap and later exceeds it');
+});

@@ -1,5 +1,6 @@
+import { Notice } from 'obsidian';
 import type { App, Editor, Plugin, WorkspaceLeaf } from 'obsidian';
-import { computePanelDifferences } from '../data/panel_differences.ts';
+import { computePanelDifferences, MAX_PANEL_LINES } from '../data/panel_differences.ts';
 import type { PanelDifference } from '../data/panel_differences.ts';
 import { buildInlineDecorationRanges } from '../data/inline_decoration_ranges.ts';
 import { getStrings } from '../i18n.ts';
@@ -35,6 +36,7 @@ const pendingOverlayRenders = new WeakMap<Editor, number>();
 const inlineDiffData = new WeakMap<Editor, { text: string; differences: PanelDifference[] }>();
 const inlineOverlays = new WeakMap<Editor, HTMLElement>();
 const observedEditors = new Map<Editor, InlineRenderSubscription>();
+const lineLimitNotified = new WeakSet<WorkspaceLeaf>();
 
 function getEditorView(editor: Editor): InlineEditorView | null {
 	try {
@@ -264,6 +266,21 @@ function refreshInlineDiffs(app: App): void {
 			setEditorDifferences(compareMarkdownView.editor, [], '');
 			continue;
 		}
+		if (
+			sourceText.split('\n').length > MAX_PANEL_LINES ||
+			compareText.split('\n').length > MAX_PANEL_LINES
+		) {
+			setEditorDifferences(sourceMarkdownView.editor, [], '');
+			setEditorDifferences(compareMarkdownView.editor, [], '');
+			if (!lineLimitNotified.has(compareLeaf)) {
+				lineLimitNotified.add(compareLeaf);
+				if (typeof Notice === 'function') {
+					new Notice(getStrings().panelLineLimit(MAX_PANEL_LINES));
+				}
+			}
+			continue;
+		}
+		lineLimitNotified.delete(compareLeaf);
 		const sourceDifferences = computePanelDifferences(sourceText, compareText, tokenizeWords);
 		const compareDifferences = computePanelDifferences(compareText, sourceText, tokenizeWords);
 		setEditorDifferences(sourceMarkdownView.editor, sourceDifferences, sourceText);
@@ -297,6 +314,7 @@ export function clearInlineDiffForLeaves(
 ): void {
 	clearLeaf(sourceLeaf);
 	clearLeaf(compareLeaf);
+	if (compareLeaf) lineLimitNotified.delete(compareLeaf);
 }
 
 export function registerInlineDiffRuntime(plugin: Plugin): void {
