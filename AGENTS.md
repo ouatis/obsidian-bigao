@@ -8,6 +8,15 @@
 - `npm run build` 生成 `dist/main.js`。当前没有自动安装步骤，不得未经验证和明确安装请求覆盖本地 vault 安装版。
 - 本仓库已接入家族发布链：`versions.json` + `.github/workflows/release.yml`（verify 后按 tag 发布 `main.js` / `manifest.json` / `styles.css`），`verify` 以 `npm audit --audit-level=moderate` 与 `eslint-plugin-obsidianmd` 为门禁。视觉遵循 `github/_design/obsidian-family/DESIGN.md`（一张书桌，四件工具）。
 
+## 设计理念（Desk over panel）
+
+本项目遵循 **Desk over panel**（https://ouatis.com/2026/11/desk-over-panel/）设计理念：软件应像一张安静的书桌，而不是布满仪表与开关的控制台。
+
+- **主次与静默**：两份稿件直接以原生分屏并排摊在桌面上，差异高亮只标“此侧独有”，相同文字不着色，不堆砌多余面板。
+- **有立场的默认品味**：收敛在 6 条稳定命令内，不做冗余配置项；关闭对照时只关插件自己打开的窗格，绝不打扰用户改作他用的窗格。
+- **顺应母语与媒介**：通过 `Intl.Segmenter` 做中文按词差异对比，而非粗暴按整行标红。
+- **诚实与可逆**：行内高亮永不改写笔记，合并操作明确提示并保留确认；差异计算严格有界，超限时坦诚提示而不误报“无差异”。
+
 ## 验证
 
 ```text
