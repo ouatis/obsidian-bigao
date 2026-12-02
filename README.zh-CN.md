@@ -12,6 +12,7 @@ _两份稿子，并排放着。_
   <img src="https://img.shields.io/github/v/release/ouatis/obsidian-bigao?style=flat-square&label=version&color=ad3e32" alt="Latest release">
   <img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fobsidianmd%2Fobsidian-releases%2Fmaster%2Fcommunity-plugin-stats.json&query=$.bigao.downloads&style=flat-square&logo=obsidian&logoColor=white&label=downloads&color=d0a85c&cacheSeconds=3600" alt="Gallery downloads">
   <img src="https://img.shields.io/github/license/ouatis/obsidian-bigao?style=flat-square&label=license&color=2f6754" alt="MIT License">
+  <a href="https://community.obsidian.md/plugins/bigao"><img src="https://img.shields.io/badge/Obsidian-1.8.7%2B-d0a85c?style=flat-square&logo=obsidian&logoColor=white" alt="Obsidian 1.8.7 or newer"></a>
 </p>
 
 </div>
@@ -31,7 +32,7 @@ _两份稿子，并排放着。_
 
 ## 安装
 
-需要 Obsidian 1.8.7 或更新版本。从 [Releases 页面](https://github.com/ouatis/obsidian-bigao/releases)下载 `main.js`、`manifest.json`、`styles.css` 三个文件，放入 `<vault>/.obsidian/plugins/bigao/`，然后在第三方插件设置中启用。
+需要 Obsidian 1.8.7 或更新版本。在 Obsidian 里直接打开：[安装 Collate](obsidian://show-plugin?id=bigao)。从 [Releases 页面](https://github.com/ouatis/obsidian-bigao/releases)下载 `main.js`、`manifest.json`、`styles.css` 三个文件，放入 `<vault>/.obsidian/plugins/bigao/`，然后在第三方插件设置中启用。
 
 ## 命令
 

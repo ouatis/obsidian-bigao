@@ -15,7 +15,8 @@
     "test:obsidian": "node scripts/obsidian-smoke.mjs",
     "test": "npm run test:bundle && npm run test:source",
     "audit:deps": "npm audit --audit-level=moderate",
-    "verify": "npm run audit:deps && npm run typecheck && npm run lint && npm test && npm run build && npm run test:source-bundle"
+    "check:readme": "node scripts/check-readme.mjs",
+    "verify": "npm run audit:deps && npm run check:readme && npm run typecheck && npm run lint && npm test && npm run build && npm run test:source-bundle"
   },
   "engines": {
     "node": ">=22.6"

@@ -12,6 +12,7 @@ _2 つの草稿を、並べて見比べる。_
   <img src="https://img.shields.io/github/v/release/ouatis/obsidian-bigao?style=flat-square&label=version&color=ad3e32" alt="Latest release">
   <img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fobsidianmd%2Fobsidian-releases%2Fmaster%2Fcommunity-plugin-stats.json&query=$.bigao.downloads&style=flat-square&logo=obsidian&logoColor=white&label=downloads&color=d0a85c&cacheSeconds=3600" alt="Gallery downloads">
   <img src="https://img.shields.io/github/license/ouatis/obsidian-bigao?style=flat-square&label=license&color=2f6754" alt="MIT License">
+  <a href="https://community.obsidian.md/plugins/bigao"><img src="https://img.shields.io/badge/Obsidian-1.8.7%2B-d0a85c?style=flat-square&logo=obsidian&logoColor=white" alt="Obsidian 1.8.7 or newer"></a>
 </p>
 
 </div>
@@ -31,7 +32,7 @@ Collate は Till Friebe 氏の [obsidian-file-diff](https://github.com/friebetil
 
 ## インストール
 
-Obsidian 公式コミュニティプラグインから導入できます。コミュニティプラグインを有効にし、**設定 → コミュニティプラグイン → 参照** で **Collate** を検索してください。
+Obsidian 公式コミュニティプラグインから導入できます。コミュニティプラグインを有効にし、**設定 → コミュニティプラグイン → 参照** で **Collate** を検索してください。検索を省く場合は [Obsidian で開く](obsidian://show-plugin?id=bigao)。
 
 手動で入れる場合は、[リリースページ](https://github.com/ouatis/obsidian-bigao/releases) から `main.js`、`manifest.json`、`styles.css` をダウンロードし、`<vault>/.obsidian/plugins/bigao/` に配置してからプラグインを有効化します。
 
