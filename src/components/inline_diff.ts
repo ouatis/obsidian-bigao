@@ -107,7 +107,7 @@ function renderInlineOverlay(editor: Editor): void {
 	for (const range of ranges) {
 		if (range.to < view.viewport.from || range.from > view.viewport.to) continue;
 		if (range.kind === 'line') {
-			let lineElement: Element | null = null;
+			let lineElement: Element | null;
 			try {
 				const node = view.domAtPos(range.from, 1).node;
 				lineElement = (node.nodeType === Node.ELEMENT_NODE ? node as Element : node.parentElement)
