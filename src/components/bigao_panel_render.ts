@@ -6,7 +6,6 @@ export function renderFull(
 	docLines: string[],
 	differences: PanelDifference[]
 ): HTMLElement {
-	container.empty();
 	const t = getStrings();
 	const byLine = new Map(differences.map((difference) => [difference.a, difference]));
 	const body = container.createDiv({ cls: 'bigao-panel__body' });

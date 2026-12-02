@@ -72,7 +72,10 @@ test('recovered source bundle registers and opens the native split commands', as
 		}
 		close() { if (typeof this.onClose === 'function') this.onClose(); }
 	}
-	class NoticeStub {}
+	const notices = [];
+	class NoticeStub {
+		constructor(message) { notices.push(message); }
+	}
 	const targetFile = { path: 'current.md', name: '当前稿', stat: { mtime: 2 } };
 	const compareFile = { path: 'drafts/对照稿.md', name: '对照稿.md', parent: { path: 'drafts' }, stat: { mtime: 1 } };
 	const duplicateNameFile = { path: 'archive/对照稿.md', name: '对照稿.md', parent: { path: 'archive' }, stat: { mtime: 0 } };
@@ -288,6 +291,7 @@ test('recovered source bundle registers and opens the native split commands', as
 		await command.callback();
 		assert.ok(directions.some((call) => call[0] === 'split' && call[1] === direction));
 	}
+	assert.equal(notices.length, 0, 'opening split comparisons must not emit routine notices');
 	assert.equal(windowApi.__bigaoSplitComparisonsV1?.size, 1,
 		'the native split pair should be tracked for two-sided inline differences');
 	assert.equal([...windowApi.__bigaoSplitComparisonsV1.values()][0].sourcePath, targetFile.path);
@@ -306,6 +310,8 @@ test('recovered source bundle registers and opens the native split commands', as
 		false,
 		'a resolved openFile call must not be treated as success while the pane remains empty',
 	);
+	assert.equal(notices.length, 1, 'failed split open must still surface an error notice');
+	notices.length = 0;
 	assert.deepEqual(detachedLeaves, [compareLeaf]);
 	assert.equal(windowApi.__bigaoSplitComparisonsV1.size, 0);
 	runtimeErrors.length = 0;
@@ -346,6 +352,9 @@ test('recovered source bundle registers and opens the native split commands', as
 	assert.equal(staleDomWrites, 0, 'stale failures must not update the replacement view');
 	assert.equal(runtimeErrors.length, 0, 'stale failures must not appear as current runtime errors');
 	await panelView.onClose();
+	silentOpenFailure = false;
+	detachedLeaves.length = 0;
+	assert.equal(await commands.find((candidate) => candidate.id === 'bigao-panel-on').callback(), true);
 	await plugin.onunload();
 	const commandsBeforeReload = commands.length;
 	const reloadedModule = { exports: {} };
@@ -363,9 +372,14 @@ test('recovered source bundle registers and opens the native split commands', as
 	);
 	const reloadedPlugin = new reloadedModule.exports.default(app);
 	reloadedPlugin.onload();
-	await commands.slice(commandsBeforeReload)
-		.find((candidate) => candidate.id === 'bigao-panel-off').callback();
+	notices.length = 0;
+	const offCallback = commands.slice(commandsBeforeReload)
+		.find((candidate) => candidate.id === 'bigao-panel-off').callback;
+	await offCallback();
 	assert.deepEqual(detachedLeaves, [compareLeaf], 'close should detach the comparison pane created by the plugin');
+	assert.equal(notices.length, 0, 'closing an active split comparison must not emit a routine notice');
+	await offCallback();
+	assert.deepEqual(notices, ['比稿：没有由比稿创建的分屏对照窗格'], 'closing with no panes open still informs the user');
 	await reloadedPlugin.onunload();
 	assert.deepEqual(detachedTypes, [], 'onunload must not detach view leaves');
 });

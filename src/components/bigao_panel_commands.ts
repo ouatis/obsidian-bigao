@@ -169,11 +169,6 @@ export async function startSplitComparison(
 				comparison.sourcePath = targetFile.path;
 				await workspace.revealLeaf(existingLeaf);
 				scheduleInlineDiffRefresh(app);
-				new Notice(
-					direction === 'vertical'
-						? t.noticeOpenedVertical(compareFile.name)
-						: t.noticeOpenedHorizontal(compareFile.name)
-				);
 				return true;
 			} catch (error) {
 				console.error(getStrings().logUpdatePanesFailed, error);
@@ -201,11 +196,6 @@ export async function startSplitComparison(
 				if (previousLeaf !== leaf) previousLeaf.detach();
 			}
 			scheduleInlineDiffRefresh(app);
-			new Notice(
-				direction === 'vertical'
-					? t.noticeOpenedVertical(compareFile.name)
-					: t.noticeOpenedHorizontal(compareFile.name)
-			);
 			return true;
 		} catch (error) {
 			leaf?.detach();

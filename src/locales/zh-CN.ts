@@ -9,14 +9,9 @@ export const ZH_CN: Strings = {
 	commandCompareAndMerge: '比稿：对比并合并',
 	commandFindSyncConflicts: '比稿：查找同步冲突并合并',
 
-	noticePanelClosed: '比稿：分屏对照已关闭',
 	noticeNoComparisonPanes: '比稿：没有由比稿创建的分屏对照窗格',
 	noticeNoOtherNotes: '库里没有其他笔记可作为对照',
 	noticeOpenEditorFirst: '比稿：请先在笔记编辑窗格中打开一篇稿子',
-	noticeFollowOn: '比稿：面板将跟随光标',
-	noticeFollowOff: '比稿：面板已停止跟随',
-	noticeOpenedVertical: (name) => `比稿：已在左右分屏中打开「${name}」`,
-	noticeOpenedHorizontal: (name) => `比稿：已在上下分屏中打开「${name}」`,
 	noticeOpenFailed: (error) => `比稿：打开分屏对照失败 —— ${error}`,
 	errorPaneNotLoaded: (name) => `「${name}」没有载入分屏窗格`,
 
