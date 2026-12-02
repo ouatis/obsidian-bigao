@@ -2,7 +2,6 @@ import {
 	App,
 	ItemView,
 	MarkdownView,
-	Notice,
 	TFile,
 	WorkspaceLeaf,
 } from 'obsidian';
@@ -107,7 +106,6 @@ export class BigaoPanelView extends ItemView {
 			} else {
 				this.stopFollowPolling();
 			}
-			new Notice(this.follow ? t.noticeFollowOn : t.noticeFollowOff);
 		};
 		followButton.addEventListener('click', toggleFollow);
 		followButton.addEventListener('keydown', (event) => {

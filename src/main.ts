@@ -103,11 +103,7 @@ export default class FileDiffPlugin extends Plugin {
 			name: t.commandPanelOff,
 			callback: async () => {
 				const closedCount = closeSplitComparison(this.app);
-				new Notice(
-					closedCount > 0
-						? t.noticePanelClosed
-						: t.noticeNoComparisonPanes
-				);
+				if (closedCount === 0) new Notice(t.noticeNoComparisonPanes);
 				await this.saveSplitComparisons();
 			},
 		});

@@ -65,6 +65,8 @@ function fakeElement(options = {}) {
     children: [],
     classes: new Set(),
     dataset: {},
+    attributes: new Map(),
+    listeners: new Map(),
     textContent: options.text || "",
     empty() {
       this.children = [];
@@ -72,8 +74,12 @@ function fakeElement(options = {}) {
     addClass(className) {
       this.classes.add(className);
     },
-    setAttribute() {},
-    addEventListener() {},
+    setAttribute(name, value) {
+      this.attributes.set(name, value);
+    },
+    addEventListener(name, callback) {
+      this.listeners.set(name, callback);
+    },
     createDiv(childOptions = {}) {
       const child = fakeElement(childOptions);
       this.children.push(child);
@@ -713,4 +719,51 @@ test("uses the selected diff palette throughout the side panel", () => {
   assert.match(removedRowRule, /var\(--bigao-del-bg\)/);
   assert.match(removalRule, /var\(--bigao-del-bg\)/);
   assert.equal((styles.match(/\{/g) || []).length, (styles.match(/\}/g) || []).length);
+});
+
+test("side-panel header dims when idle and toggles follow without notices", async () => {
+  const notices = [];
+  const followModule = { exports: {} };
+  const FollowMarkdownView = class {};
+  const followObsidian = new Proxy({}, {
+    get: (_target, property) =>
+      property === "MarkdownView" ? FollowMarkdownView :
+      property === "ItemView" ? class {} :
+      property === "Plugin" ? class {} :
+      property === "Notice" ? class { constructor(message) { notices.push(message); } } :
+      property === "addIcon" ? (() => {}) :
+      class {},
+  });
+  const docStub = { body: { setAttribute() {} }, createElement: () => fakeElement() };
+  new Function("require", "module", "localStorage", "document", "activeDocument", "window", "console", sourceBundle)(
+    (id) => (id === "obsidian" ? followObsidian : {}),
+    followModule,
+    { getItem: () => null, setItem() {} },
+    docStub,
+    docStub,
+    { setTimeout: () => 1, clearTimeout() {}, setInterval: () => 2, clearInterval() {} },
+    { log() {}, error() {} },
+  );
+  const app = {
+    workspace: { getActiveViewOfType: () => null, getLeavesOfType: () => [] },
+    vault: { async cachedRead(file) { return file.path === "target.md" ? "a\nb" : "a\nc"; } },
+  };
+  const view = new followModule.exports.BigaoPanelView({}, app);
+  view.contentEl = fakeElement();
+  view.targetFile = { path: "target.md" };
+  view.compareFile = { path: "compare.md" };
+  await view.renderNow(0);
+  const head = view.contentEl.children.find((child) => child.classes.has("bigao-panel__head"));
+  const followButton = head?.children.find((child) => child.classes.has("bigao-panel__follow"));
+  assert.ok(followButton, "follow toggle button must render inside the panel header");
+  followButton.listeners.get("click")();
+  assert.equal(followButton.attributes.get("aria-pressed"), "false");
+  followButton.listeners.get("click")();
+  assert.equal(followButton.attributes.get("aria-pressed"), "true");
+  assert.equal(notices.length, 0, "toggling follow must not emit notices");
+
+  const headMatches = styles.match(/\.bigao-panel__head\s*\{([^}]*)\}/g) || [];
+  assert.equal(headMatches.length, 1, "side-panel header rule must not be duplicated");
+  assert.match(headMatches[0], /opacity:\s*0\.55;/);
+  assert.match(styles, /\.bigao-panel__head:hover,\s*\.bigao-panel__head:focus-within\s*\{\s*opacity:\s*1;/);
 });

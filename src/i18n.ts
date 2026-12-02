@@ -13,14 +13,9 @@ export interface Strings {
 	commandCompareAndMerge: string;
 	commandFindSyncConflicts: string;
 	/** 通知。Notices. */
-	noticePanelClosed: string;
 	noticeNoComparisonPanes: string;
 	noticeNoOtherNotes: string;
 	noticeOpenEditorFirst: string;
-	noticeFollowOn: string;
-	noticeFollowOff: string;
-	noticeOpenedVertical: (name: string) => string;
-	noticeOpenedHorizontal: (name: string) => string;
 	noticeOpenFailed: (error: string) => string;
 	errorPaneNotLoaded: (name: string) => string;
 	/** 对照稿选择器。Comparison-note picker. */

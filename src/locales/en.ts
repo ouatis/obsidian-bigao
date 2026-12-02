@@ -8,14 +8,9 @@ export const EN: Strings = {
 	commandCompareAndMerge: 'Collate: Compare and merge',
 	commandFindSyncConflicts: 'Collate: Find sync conflicts and merge',
 
-	noticePanelClosed: 'Collate: Side-by-side comparison closed',
 	noticeNoComparisonPanes: 'Collate: No comparison panes to close',
 	noticeNoOtherNotes: 'No other notes in this vault to compare against',
 	noticeOpenEditorFirst: 'Collate: Open a note in the editor first',
-	noticeFollowOn: 'Collate: The panel will follow the cursor',
-	noticeFollowOff: 'Collate: The panel stopped following the cursor',
-	noticeOpenedVertical: (name) => `Collate: Opened "${name}" in a side-by-side split`,
-	noticeOpenedHorizontal: (name) => `Collate: Opened "${name}" in a top-and-bottom split`,
 	noticeOpenFailed: (error) => `Collate: Failed to open the comparison — ${error}`,
 	errorPaneNotLoaded: (name) => `"${name}" did not load into a split pane`,
 

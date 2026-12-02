@@ -207,31 +207,6 @@ body[data-bigao-palette="forest"] {
 /* ===== 比稿 · 侧边对照面板 =====
    家族界面层约定：4px 留白网格，控件圆角 8px，面板圆角 12px，
    常规状态过渡 160ms；配色与字体一律继承 Obsidian 宿主变量。 */
-.bigao-panel__empty {
-	color: var(--text-muted);
-	padding: 1rem;
-	font-size: 0.9em;
-	line-height: 1.6;
-}
-
-.bigao-panel__head {
-	display: flex;
-	align-items: center;
-	gap: 0.5em;
-	padding: 0.5rem 0.75rem;
-	border-bottom: 1px solid var(--background-modifier-border);
-	position: sticky;
-	top: 0;
-	background: var(--background-secondary);
-	z-index: 1;
-}
-
-.bigao-panel__count {
-	font-size: 0.85em;
-	color: var(--text-secondary);
-	font-weight: 600;
-}
-
 .bigao-panel__block {
 	padding: 0.5rem 0.75rem;
 	border-bottom: 1px solid var(--background-modifier-border-hover);
@@ -342,13 +317,6 @@ body[data-bigao-palette="forest"] {
 	color: var(--text-normal);
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.bigao-panel__follow {
-		transition: none;
-	}
-}
-
-/* 旧结构保留兼容 */
 .bigao-panel__head {
 	display: flex;
 	align-items: center;
@@ -359,6 +327,20 @@ body[data-bigao-palette="forest"] {
 	top: 0;
 	background: var(--background-secondary);
 	z-index: 2;
+	opacity: 0.55;
+	transition: opacity 160ms ease;
+}
+
+.bigao-panel__head:hover,
+.bigao-panel__head:focus-within {
+	opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bigao-panel__head,
+	.bigao-panel__follow {
+		transition: none;
+	}
 }
 
 .bigao-panel__count {
