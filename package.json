@@ -17,6 +17,7 @@
     "audit:deps": "npm audit --audit-level=moderate",
     "check:readme": "node scripts/check-readme.mjs",
     "validate:release": "node scripts/validate-release.mjs",
+    "version": "node version-bump.mjs",
     "verify": "npm run audit:deps && npm run check:readme && npm run typecheck && npm run lint && npm test && npm run build && npm run test:source-bundle"
   },
   "engines": {
