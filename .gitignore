@@ -4,6 +4,7 @@
 !/.gitattributes
 !/AGENTS.md
 !/SECURITY.md
+!/version-bump.mjs
 !/LICENSE
 !/README.md
 !/README.zh-CN.md

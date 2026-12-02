@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-- 本仓库对应 `bigao` 插件；manifest 名称为 `Collate`（中文界面名「比稿」），作者 `SigiL`，manifest 版本为 `0.8.2`（2026-10-19 从继承的 `1.2.2` 重置为 `0.2.0`，本插件自此按自己的版本线走）。原作者 Till Friebe 的署名保留在 README 与 LICENSE。
+- 本仓库对应 `bigao` 插件；manifest 名称为 `Collate`（中文界面名「比稿」），作者 `SigiL`，manifest 版本为 `0.8.4`（2026-10-19 从继承的 `1.2.2` 重置为 `0.2.0`，本插件自此按自己的版本线走）。原作者 Till Friebe 的署名保留在 README 与 LICENSE。
 - 源码按 `src/` 组织，是唯一真源；构建产物输出到 `dist/main.js`（由 GitHub Releases 分发，仓库根目录不再跟踪构建产物 `main.js` 或历史外置 sidecar `inline-diff-runtime-v9.js`）。
 - 界面文案位于 `src/i18n.ts` 与 `src/locales/{en,zh-CN}.ts`：简体中文是默认语言（与历史安装一致），Obsidian 界面语言为英文时自动切换英文；偏好自 `0.7.0` 起存 Obsidian app-scoped 存储（`src/utils/app_storage.ts`，由 `src/main.ts` 的 `configureStorage` 装配），`bigao-language` 键仍可显式指定 `en` / `zh-CN`。
 - `npm run build` 生成 `dist/main.js`。当前没有自动安装步骤，不得未经验证和明确安装请求覆盖本地 vault 安装版。
@@ -24,6 +24,8 @@ npm run verify
 ```
 
 完整链路包括：依赖审计、严格 TypeScript 检查、ESLint（`eslint-plugin-obsidianmd` + `no-unsafe-*`）、源码纯逻辑与未压缩构建测试、生产构建与压缩 bundle 冒烟测试。它不安装构建产物，也不能替代 Obsidian 内的 reload、错误检查和界面核验。`npm run test:obsidian` 使用独立临时资料目录和人工稿件验证安装包；须提供 `BIGAO_OBSIDIAN_EXE`、`BIGAO_OBSIDIAN_ASAR`，不能改成复用用户的真实配置目录。
+
+发布前用 `npm version patch --no-git-tag-version` 同步 package/manifest/versions，再提交并打与 manifest 版本一致的 tag。
 
 ## 结构
 
