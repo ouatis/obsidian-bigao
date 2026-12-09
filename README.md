@@ -114,4 +114,4 @@ license text are preserved in [LICENSE](LICENSE).
 
 ## More from SigiL
 
-[Scriptorium](https://github.com/ouatis/obsidian-scriptorium) (Obsidian long-form theme) · [Desk Lamp](https://github.com/ouatis/obsidian-desklamp) (Obsidian focus-mode plugin) · [Faircopy (清稿)](https://github.com/ouatis/obsidian-qinggao) (Obsidian CJK Markdown formatting plugin) · [Skill Switchboard](https://github.com/ouatis/obsidian-skill-switchboard) (Agent Skills sync plugin) · [SIGIL](https://github.com/ouatis/hugo-theme-sigil) (Minimal Hugo blog theme) · [All projects](https://ouatis.com/en/projects/)
+[Scriptorium](https://github.com/ouatis/obsidian-scriptorium) (Obsidian long-form theme) · [Desk Lamp](https://github.com/ouatis/obsidian-desklamp) (Obsidian focus-mode plugin) · [Faircopy](https://github.com/ouatis/obsidian-qinggao) (Obsidian CJK Markdown formatting plugin) · [Skill Switchboard](https://github.com/ouatis/obsidian-skill-switchboard) (Agent Skills sync plugin) · [SIGIL](https://github.com/ouatis/hugo-theme-sigil) (Minimal Hugo blog theme) · [All projects](https://ouatis.com/en/projects/)
