@@ -25,7 +25,7 @@ _两份稿子，并排放着。_
 
 中文通过 `Intl.Segmenter` 分词，差异精确到词而不是整行。两侧都优先读取已打开笔记的未保存编辑缓冲区，编辑后短暂防抖刷新；相同内容不着色，高亮本身不改写笔记正文。分屏两侧目前使用相同的差异词配色，表示「这一侧独有的内容」，不代表统一的新增或删除方向。
 
-比稿基于 Till Friebe 的 [obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff)（MIT）修改，现由 SigiL 维护，与[小台灯](https://github.com/ouatis/obsidian-desklamp)、[技能接线台](https://github.com/ouatis/obsidian-skill-switchboard)、[Scriptorium](https://github.com/ouatis/obsidian-scriptorium) 同属 ouatis 的 Obsidian 家族：安静的面板与细线共享同一种节奏；配色与字体跟随你的 Obsidian 主题，提供中英文界面。
+比稿基于 Till Friebe 的 [obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff)（MIT）修改，现由 SigiL 维护，与 [Scriptorium](https://github.com/ouatis/obsidian-scriptorium)、[小台灯](https://github.com/ouatis/obsidian-desklamp)、[清稿](https://github.com/ouatis/obsidian-qinggao)、[技能接线台](https://github.com/ouatis/obsidian-skill-switchboard) 同属 ouatis 的 Obsidian 家族：安静的面板与细线共享同一种节奏；配色与字体跟随你的 Obsidian 主题，提供中英文界面。
 
 > [!NOTE]
 > 比稿运行于桌面端 Obsidian（已在 Windows 实测）；不支持移动端。

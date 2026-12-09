@@ -19,46 +19,24 @@ _Two drafts, side by side._
 
 ![Collate: two note sheets side by side, differing words tinted in both. Concept illustration, not a plugin screenshot.](img/cover.svg)
 
-An Obsidian plugin that opens two notes in a native split and marks what
-differs between them — in both notes, down to the word.
+An Obsidian plugin that opens two notes in a native split and marks what differs between them — in both notes, down to the word.
 
 In the merge view of a moved paragraph, the moved-in block carries one decision line — Accept move, Reject move, Handle separately — and the moved-out block links back with a badge.
 
-Chinese text is segmented through `Intl.Segmenter`, so differences are
-highlighted word by word instead of line by line. Both sides read the
-unsaved editor buffer first and refresh after a short debounce, identical
-text is never colored, and the highlighting itself never writes to the
-notes. Both sides of a split currently use the same word-difference color,
-meaning "unique to this side" — not a unified add/delete direction.
+Chinese text is segmented through `Intl.Segmenter` for word-level diffs. Both sides read unsaved editor buffers first, refresh after a short debounce, and never write to the notes. Both split panes share the same difference tint ("unique to this side"), rather than an add/delete direction.
 
-Collate grew out of Till Friebe's
-[obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff) (MIT)
-and is now maintained by SigiL as part of the ouatis Obsidian family,
-alongside [Desk Lamp](https://github.com/ouatis/obsidian-desklamp),
-[Skill Switchboard](https://github.com/ouatis/obsidian-skill-switchboard)
-and [Scriptorium](https://github.com/ouatis/obsidian-scriptorium). Quiet
-panels and thin rules share a visual rhythm with the rest of the family;
-colors and fonts follow your Obsidian theme. English and Simplified Chinese
-are available.
+Collate grew out of Till Friebe's [obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff) (MIT) and is maintained by SigiL alongside [Scriptorium](https://github.com/ouatis/obsidian-scriptorium), [Desk Lamp](https://github.com/ouatis/obsidian-desklamp), [Faircopy](https://github.com/ouatis/obsidian-qinggao), and [Skill Switchboard](https://github.com/ouatis/obsidian-skill-switchboard). Colors and fonts follow your Obsidian theme; English and Simplified Chinese are supported.
 
 > [!NOTE]
-> Collate runs on desktop Obsidian (verified on Windows); mobile is not
-> supported.
+> Collate runs on desktop Obsidian (verified on Windows); mobile is not supported.
 
 ## Install
 
-Available in the Obsidian community plugin store: enable community plugins,
-then **Settings → Community plugins → Browse** and search for **Collate**.
-Or skip the search and [open it in Obsidian](obsidian://show-plugin?id=bigao).
+Requires Obsidian 1.8.7 or newer. Install from **Settings → Community plugins → Browse** (search **Collate**), or [open it in Obsidian](obsidian://show-plugin?id=bigao).
 
-Manual, if you prefer: download `main.js`, `manifest.json` and `styles.css`
-from the
-[releases page](https://github.com/ouatis/obsidian-bigao/releases), place
-them in `<vault>/.obsidian/plugins/bigao/`, then enable the plugin.
+Manual install: download `main.js`, `manifest.json`, and `styles.css` from the [releases page](https://github.com/ouatis/obsidian-bigao/releases), place them in `<vault>/.obsidian/plugins/bigao/`, and enable the plugin.
 
 ## Use
-
-Run a command from the command palette:
 
 | Command | What it does |
 | --- | --- |
@@ -69,30 +47,13 @@ Run a command from the command palette:
 | `Collate: Compare and merge` | Diff view with per-hunk merge actions |
 | `Collate: Find sync conflicts and merge` | Walk through `sync-conflict` notes and merge them one by one |
 
-The ribbon icon (two columns) starts the side-by-side comparison without
-opening the palette. In a Simplified Chinese Obsidian the same commands
-read `比稿：…`. The
-side panel follows the source cursor while you write; the follow toggle
-sits in its header. `Collate: Close side-by-side comparison` only closes
-panes that still show the note Collate opened there; panes you have
-repurposed are left alone. Blocks that moved between the drafts are paired
-into one decision — accept the move, reject it, or split the pair back
-into two independent hunks; near-moves (edited en route) say so and keep
-the revised wording. Merge actions modify notes — review the
-differences and keep backups before confirming.
+The ribbon icon (two columns) starts side-by-side comparison directly; in Simplified Chinese Obsidian the commands read `比稿：…`. The side panel follows the source cursor while you write (toggle in its header), and `Close side-by-side comparison` leaves repurposed panes untouched. Moved blocks pair into one decision (accept, reject, or split; near-moves note route edits). Merge actions modify notes — review differences and keep backups before confirming.
 
 ## Notes on scale
 
-The full-diff view is bounded to 4,000 lines and 1,000,000 characters per
-note, and the diff computation itself to 2,000 edits or 500 ms — oversized
-inputs show an explicit message instead of a wrong "no differences". The
-inline split highlighting caps at 4,000 lines per note; past the cap the
-highlight stays empty, which must not be read as "no differences".
+Full-diff is bounded to 4,000 lines and 1,000,000 characters per note, and diff computation to 2,000 edits or 500 ms; inline split highlighting caps at 4,000 lines per note. Oversized inputs show a notice or empty highlight rather than a false "no differences".
 
-Editor highlighting requires the note to be in editing mode; reading mode
-is not guaranteed to look the same. Comparison pairs are restored
-automatically after a reload while both panes stay open. Collate is a
-desktop plugin; it is not tested on mobile.
+Editor highlighting requires editing mode, and open comparison pairs restore automatically on reload. Collate is desktop-only and untested on mobile.
 
 ## Development
 
@@ -100,17 +61,11 @@ desktop plugin; it is not tested on mobile.
 npm ci && npm run verify
 ```
 
-`npm run verify` is the whole gate: dependency audit, strict TypeScript,
-ESLint, unit tests, production build and bundle smoke tests. `AGENTS.md`
-records the maintenance conventions.
+`npm run verify` runs dependency audit, strict TypeScript, ESLint, unit tests, production build, and bundle smoke tests. Maintenance conventions live in `AGENTS.md`.
 
 ## License
 
-MIT, following upstream. Collate is based on
-[obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff) by
-Till Friebe; the restoration baseline is the upstream `1.1.2` tag
-(`d566ded402f72e1508f33b640d6f96d7c32c9a00`). The original copyright and
-license text are preserved in [LICENSE](LICENSE).
+MIT, following upstream. Collate is based on [obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff) by Till Friebe; the restoration baseline is the upstream `1.1.2` tag (`d566ded402f72e1508f33b640d6f96d7c32c9a00`). Original copyright and license text are preserved in [LICENSE](LICENSE).
 
 ## More from SigiL
 
