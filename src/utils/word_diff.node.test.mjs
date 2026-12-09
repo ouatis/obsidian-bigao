@@ -5,7 +5,7 @@ import { detectSegmenterLocale, diffWordsWithTokenizer, tokenizeWords } from './
 test('Chinese segmentation highlights the changed word rather than the whole line', () => {
   const changes = diffWordsWithTokenizer('我喜欢蓝色', '我喜欢红色', (text) => tokenizeWords(text, true));
   assert.deepEqual(changes.filter((change) => change.added), [
-    { value: '红色', added: true, removed: undefined },
+    { value: '红色', added: true, removed: false },
   ]);
 });
 

@@ -1,4 +1,4 @@
-import { structuredPatch, type PatchOptions } from 'diff';
+import { structuredPatch, type StructuredPatchOptionsAbortable } from 'diff';
 import { ItemView, TFile, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 import { Difference } from '../data/difference.ts';
 import { FileDifferences } from '../data/file_differences.ts';
@@ -196,7 +196,7 @@ export class DifferencesView extends ItemView {
 			const diffOptions = {
 				maxEditLength: MAX_COMPARISON_DIFF_EDITS,
 				timeout: COMPARISON_DIFF_TIMEOUT_MS,
-			} as PatchOptions & { timeout: number };
+			} as StructuredPatchOptionsAbortable;
 			const parsedDiff = structuredPatch(
 				state.file1.path,
 				state.file2.path,
@@ -205,7 +205,7 @@ export class DifferencesView extends ItemView {
 				undefined,
 				undefined,
 				diffOptions
-			) as ReturnType<typeof structuredPatch> | undefined;
+			);
 			if (!parsedDiff) {
 				this.comparisonError = getStrings().limitDiffBudget(
 					MAX_COMPARISON_DIFF_EDITS,

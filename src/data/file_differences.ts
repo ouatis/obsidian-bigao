@@ -1,4 +1,4 @@
-import type { ParsedDiff } from 'diff';
+import type { StructuredPatch } from 'diff';
 import { Difference } from './difference.ts';
 
 /**
@@ -22,13 +22,13 @@ export class FileDifferences {
 	public readonly differences: Difference[];
 
 	/**
-	 * Returns a FileDifferences object from the given ParsedDiff instance.
+	 * Returns a FileDifferences object from the given StructuredPatch instance.
 	 *
 	 * Why create a new data structure if parsedDiff already exists?
 	 *
 	 * The FileDifferences class was created because there was a limitation in
-	 * the existing ParsedDiff class from the diff library for my use case. The
-	 * hunk object in the ParsedDiff class can contain multiple separated line
+	 * the existing StructuredPatch class from the diff library for my use case. The
+	 * hunk object in the StructuredPatch class can contain multiple separated line
 	 * differences, which is problematic because I wanted to display a separate
 	 * action line for each contiguous change and thus allow for more precise
 	 * selection of changes. Additionally, the user needs to be able to apply
@@ -38,7 +38,7 @@ export class FileDifferences {
 	 * introducing a new data structure with a finer granularity. I ultimately
 	 * chose the latter option as it seemed simpler.
 	 */
-	static fromParsedDiff(parsedDiff: ParsedDiff): FileDifferences {
+	static fromParsedDiff(parsedDiff: StructuredPatch): FileDifferences {
 		const differences: Difference[] = [];
 
 		parsedDiff.hunks.forEach((hunk) => {
