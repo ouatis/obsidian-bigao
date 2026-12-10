@@ -279,8 +279,9 @@ export default class FileDiffPlugin extends Plugin {
 					/\.sync-conflict-\d{8}-\d{6}-[A-Z0-9]+/,
 					''
 				);
+				if (originalFileName === file.name) continue;
 				const originalFile = files.find(
-					(f) => f.name === originalFileName && (file.parent?.path ?? "") === (f.parent?.path ?? "")
+					(f) => f !== file && f.name === originalFileName && (file.parent?.path ?? "") === (f.parent?.path ?? "")
 				);
 
 				if (originalFile) {
