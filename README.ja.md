@@ -69,6 +69,8 @@ npm ci && npm run verify
 
 上流に準じて MIT です。Collate は Till Friebe 氏の [obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff) をベースにしており、復元基準は上流の `1.1.2` タグ（`d566ded402f72e1508f33b640d6f96d7c32c9a00`）です。元の著作権表記およびライセンス本文は [LICENSE](LICENSE) に保持しています。
 
-## その他のプロジェクト
+## デスクシリーズ
 
-[Scriptorium](https://github.com/ouatis/obsidian-scriptorium)（長文読書・執筆向け Obsidian テーマ） · [Desk Lamp](https://github.com/ouatis/obsidian-desklamp)（Obsidian 執筆フォーカスプラグイン） · [Faircopy](https://github.com/ouatis/obsidian-qinggao)（Obsidian CJK Markdown 整形・入力プラグイン） · [Skill Switchboard](https://github.com/ouatis/obsidian-skill-switchboard)（Agent Skills 同期・配布プラグイン） · [SIGIL](https://github.com/ouatis/hugo-theme-sigil)（ミニマルな Hugo ブログテーマ） · [プロジェクト一覧](https://ouatis.com/ja/projects/)
+SigiL の**デスクシリーズ**の一部です。[Desk over panel](https://ouatis.com/2026/11/desk-over-panel/)（英語）の設計思想に沿い、いずれも単体で動作します。
+
+[Scriptorium](https://github.com/ouatis/obsidian-scriptorium)（Obsidian 長文テーマ） · [SIGIL](https://github.com/ouatis/hugo-theme-sigil)（ミニマルな Hugo テーマ） · [Desk Lamp](https://github.com/ouatis/obsidian-desklamp)（Obsidian 執筆フォーカスプラグイン） · [Faircopy](https://github.com/ouatis/obsidian-qinggao)（Obsidian 日中英混植整形・入力プラグイン） · [Skill Switchboard](https://github.com/ouatis/obsidian-skill-switchboard)（Obsidian スキル管理・配布プラグイン） · [プロジェクト一覧](https://ouatis.com/ja/projects/) · [hi@ouatis.com](mailto:hi@ouatis.com)
