@@ -10,9 +10,10 @@ export class ActionLineButton {
 
 	build(actionLine: HTMLDivElement): void {
 		actionLine
-			.createEl('a', {
+			.createEl('button', {
 				text: this.text,
-				cls: 'no-decoration text-xxs file-diff__action-line',
+				cls: 'no-decoration text-xxs file-diff__action-line file-diff__action-button',
+				attr: { type: 'button' },
 			})
 			.onClickEvent(this.onClick);
 	}
