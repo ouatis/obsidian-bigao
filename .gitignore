@@ -3,6 +3,7 @@
 !/.gitignore
 !/.gitattributes
 !/AGENTS.md
+!/REVIEW.md
 !/SECURITY.md
 !/version-bump.mjs
 !/LICENSE
@@ -24,6 +25,7 @@
 /.github/**
 !/.github/workflows/
 !/.github/workflows/*.yml
+!/.github/CODEOWNERS
 !/.github/dependabot.yml
 !/.github/ISSUE_TEMPLATE/
 !/.github/ISSUE_TEMPLATE/*.yml
