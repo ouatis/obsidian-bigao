@@ -6,7 +6,7 @@ _两份稿子，并排放着。_
 
 [English](./README.md) | **简体中文** | [日本語](./README.ja.md)
 
-<a href="https://community.obsidian.md/plugins/bigao"><img src="img/open-in-obsidian-button.svg" alt="Open Collate in Obsidian" width="150"></a>
+<a href="https://community.obsidian.md/plugins/bigao"><img src="img/open-in-obsidian-button.svg" alt="在 Obsidian 中打开 Collate" width="150"></a>
 
 <p>
   <img src="https://img.shields.io/github/v/release/ouatis/obsidian-bigao?style=flat-square&label=version&color=ad3e32" alt="Latest release">
@@ -21,18 +21,20 @@ _两份稿子，并排放着。_
 
 在 Obsidian 原生左右或上下分屏中对照两篇 Markdown 笔记，并在两篇原文内按词高亮差异。
 
-合并视图中的移动段落：移入块上是一行决定——接受移动、拒绝移动、拆开处理，移出块以徽章指回。
+合并视图中的移动段落：移入块上是一行决定：接受移动、拒绝移动、拆开处理，移出块以徽章指回。
 
 中文通过 `Intl.Segmenter` 分词，差异精确到词而不是整行。两侧都优先读取已打开笔记的未保存编辑缓冲区，编辑后短暂防抖刷新；相同内容不着色，高亮本身不改写笔记正文。分屏两侧目前使用相同的差异词配色，表示「这一侧独有的内容」，不代表统一的新增或删除方向。
 
-比稿基于 Till Friebe 的 [obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff)（MIT）修改，现由 SigiL 维护，与 [Scriptorium](https://github.com/ouatis/obsidian-scriptorium)、[小台灯](https://github.com/ouatis/obsidian-desklamp)、[清稿](https://github.com/ouatis/obsidian-qinggao)、[技能接线台](https://github.com/ouatis/obsidian-skill-switchboard) 同属 ouatis 的 Obsidian 家族：安静的面板与细线共享同一种节奏；配色与字体跟随你的 Obsidian 主题，提供中英文界面。
+比稿基于 Till Friebe 的 [obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff)（MIT）修改，现由 SigiL 维护，与 [Scriptorium](https://github.com/ouatis/obsidian-scriptorium)、[Desk Lamp](https://github.com/ouatis/obsidian-desklamp)、[Faircopy](https://github.com/ouatis/obsidian-qinggao)、[Skill Switchboard](https://github.com/ouatis/obsidian-skill-switchboard) 同属 ouatis 的 Obsidian 家族：安静的面板与细线共享同一种节奏；配色与字体跟随你的 Obsidian 主题，提供中英文界面。
 
 > [!NOTE]
 > 比稿运行于桌面端 Obsidian（已在 Windows 实测）；不支持移动端。
 
 ## 安装
 
-需要 Obsidian 1.8.7 或更新版本。在 Obsidian 里直接打开：[安装 Collate](obsidian://show-plugin?id=bigao)。从 [Releases 页面](https://github.com/ouatis/obsidian-bigao/releases)下载 `main.js`、`manifest.json`、`styles.css` 三个文件，放入 `<vault>/.obsidian/plugins/bigao/`，然后在第三方插件设置中启用。
+需要 Obsidian 1.8.7 或更新版本。在 **设置 → 第三方插件 → 浏览** 中搜索 **Collate** 即可安装，或在 Obsidian 里直接打开：[安装 Collate](obsidian://show-plugin?id=bigao)。
+
+手动安装：从 [Releases 页面](https://github.com/ouatis/obsidian-bigao/releases)下载 `main.js`、`manifest.json`、`styles.css` 三个文件，放入 `<vault>/.obsidian/plugins/bigao/`，然后在第三方插件设置中启用。
 
 ## 命令
 
@@ -45,11 +47,11 @@ _两份稿子，并排放着。_
 | `比稿：对比并合并` | 带逐段合并动作的全文差异视图 |
 | `比稿：查找同步冲突并合并` | 逐篇处理 `sync-conflict` 笔记并合并 |
 
-功能区的两栏图标可直接开启左右分屏对照，无需打开命令面板。英文界面的 Obsidian 中同样的命令显示为 `Collate: …`。侧边对照面板在写作时跟随原稿光标，面板头部有跟随开关。关闭命令不会关掉已被你改作他用的窗格。在两稿之间移动过的段落会被配成一对、合成一个决定——接受移动、拒绝移动，或拆开处理退回两段独立操作；近似移动（途中改过文字）会明确提示，并采用对照稿的文字。合并操作会修改笔记，确认前请检查差异并保留备份。
+功能区的两栏图标可直接开启左右分屏对照，无需打开命令面板。英文界面的 Obsidian 中同样的命令显示为 `Collate: …`。侧边对照面板在写作时跟随原稿光标，面板头部有跟随开关。关闭命令不会关掉已被你改作他用的窗格。在两稿之间移动过的段落会被配成一对、合成一个决定：接受移动、拒绝移动，或拆开处理退回两段独立操作；近似移动（途中改过文字）会明确提示，并采用对照稿的文字。合并操作会修改笔记，确认前请检查差异并保留备份。
 
 ## 规模与限制
 
-全文差异视图每篇最多 4,000 行、1,000,000 字符，差异计算上限为 2,000 次编辑或 500 毫秒——超限会显示明确提示，不会误报「无差异」。分屏行内高亮同样以每篇 4,000 行为上限，超限后高亮保持为空，不应据此判断两篇相同。
+全文差异视图每篇最多 4,000 行、1,000,000 字符，差异计算上限为 2,000 次编辑或 500 毫秒；超限会显示明确提示，不会误报「无差异」。分屏行内高亮同样以每篇 4,000 行为上限，超限后高亮保持为空，不应据此判断两篇相同。
 
 编辑器内高亮需要笔记处于编辑模式，不保证阅读模式显示同样效果；工作区重载后，只要两个对照窗格仍打开，对照关系与行内高亮会自动恢复。比稿为桌面端插件，不支持移动端。
 
@@ -63,7 +65,7 @@ npm ci && npm run verify
 
 ## 来源与许可
 
-MIT，沿用上游。比稿基于 [Till Friebe / obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff)；还原所用基线为上游 `1.1.2` 标签（`d566ded402f72e1508f33b640d6f96d7c32c9a00`），原作者版权及许可文本保留在 [LICENSE](LICENSE)。
+MIT，沿用上游。比稿基于 [Till Friebe / obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff)；还原所用基线为上游 `1.1.2` 标签（`d566ded402f72e1508f33b640d6f96d7c32c9a00`）。功能区图标出自 [Phosphor Icons](https://phosphoricons.com)（MIT）。原作者版权及第三方声明见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)。
 
 ## 书桌系列
 

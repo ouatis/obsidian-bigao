@@ -56,7 +56,7 @@ export class ActionLine {
 	build(container: HTMLDivElement): void {
 		const t = getStrings();
 		const actionLine = container.createDiv({
-			cls: 'flex flex-row gap-1 py-0-5',
+			cls: 'file-diff__action-row',
 		});
 
 		if (this.movePair) {

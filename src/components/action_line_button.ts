@@ -12,7 +12,7 @@ export class ActionLineButton {
 		actionLine
 			.createEl('button', {
 				text: this.text,
-				cls: 'no-decoration text-xxs file-diff__action-line file-diff__action-button',
+				cls: 'file-diff__action-line file-diff__action-button',
 				attr: { type: 'button' },
 			})
 			.onClickEvent(this.onClick);

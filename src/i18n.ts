@@ -1,5 +1,6 @@
 import { EN } from './locales/en.ts';
 import { ZH_CN } from './locales/zh-CN.ts';
+import { namespacedId } from './ids.ts';
 import { storageGet } from './utils/app_storage.ts';
 
 export type Language = 'zh-CN' | 'en';
@@ -74,8 +75,6 @@ export interface Strings {
 	logSaveSplitFailed: string;
 }
 
-const LANGUAGE_OVERRIDE_KEY = 'bigao-language';
-
 /** The Obsidian interface language, detected through moment's locale. */
 function interfaceLanguage(): Language {
 	try {
@@ -96,7 +95,7 @@ function interfaceLanguage(): Language {
  * 可用 app-scoped 存储的 bigao-language 键显式指定 en 或 zh-CN。
  */
 export function getLanguage(): Language {
-	const override = storageGet(LANGUAGE_OVERRIDE_KEY);
+	const override = storageGet(namespacedId('language'));
 	if (override === 'en' || override === 'zh-CN') return override;
 	return interfaceLanguage();
 }

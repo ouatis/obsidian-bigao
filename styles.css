@@ -177,7 +177,9 @@ button.file-diff__action-button {
 	padding: 2px 4px;
 	margin: 0;
 	font-family: inherit;
+	font-size: 0.65rem;
 	line-height: inherit;
+	text-decoration: none;
 	cursor: pointer;
 	border-radius: 4px;
 	touch-action: manipulation;
@@ -187,6 +189,7 @@ button.file-diff__action-button:hover {
 	color: var(--text-normal);
 	background: transparent;
 	box-shadow: none;
+	text-decoration: none;
 }
 
 button.file-diff__action-button:focus-visible {
@@ -195,40 +198,24 @@ button.file-diff__action-button:focus-visible {
 	color: var(--text-normal);
 }
 
-/* Tailwind CSS */
-.flex {
+.file-diff__action-row {
 	display: flex;
-}
-
-.flex-row {
 	flex-direction: row;
-}
-
-.gap-1 {
 	gap: 0.25rem; /* 4px */
-}
-
-.no-decoration,
-.no-decoration:hover {
-	text-decoration: none;
-}
-
-.text-xxs {
-	font-size: 0.65rem;
-}
-
-/* Rename from py-0.5 to py-0-5, as dots aren't allowed in selector names */
-.py-0-5 {
 	padding-top: 0.125rem; /* 2px */
 	padding-bottom: 0.125rem; /* 2px */
 }
 
-.mr-2 {
-	margin-right: 0.5rem; /* 8px */
+.file-diff__action-divider {
+	font-size: 0.65rem;
 }
 
-.mb-20 {
+.file-diff__modal {
 	margin-bottom: 5rem; /* 80px */
+}
+
+.file-diff__modal-action {
+	margin-right: 0.5rem; /* 8px */
 }
 
 /* ===== 比稿 · 侧边对照面板 =====
@@ -243,13 +230,6 @@ button.file-diff__action-button:focus-visible {
 	font-size: 0.75em;
 	color: var(--text-faint);
 	margin-bottom: 0.25em;
-}
-
-.bigao-panel__text {
-	font-size: 0.9em;
-	line-height: 1.75;
-	word-break: break-word;
-	color: var(--text-normal);
 }
 
 /* ===== 比稿 · 侧边对照面板（全文 + 跟随光标）===== */
@@ -291,6 +271,8 @@ button.file-diff__action-button:focus-visible {
 
 .bigao-panel__text {
 	flex: 1 1 auto;
+	font-size: 0.9em;
+	line-height: 1.75;
 	white-space: pre-wrap;
 	word-break: break-word;
 	color: var(--text-normal);

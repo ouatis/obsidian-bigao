@@ -107,8 +107,8 @@ try {
 			if (!kind) { cdp.close(); continue; }
 			clients.push({ id: page.id, kind: kind.endsWith('candidate') ? 'candidate' : 'baseline', cdp, evaluate });
 		}
-		return clients.length === 2;
-	}, 'both synthetic vaults');
+		return clients.length === Object.keys(vaults).length;
+	}, 'synthetic vaults');
 	for (const client of clients) {
 		const { evaluate, cdp, kind } = client;
 		console.log(`Checking ${kind}: enabling the plugin in the synthetic vault only`);
@@ -164,10 +164,10 @@ try {
 		assert.ok(fullDiff.wordSpans > 0);
 		report.checks.push({ kind, fullDiff });
 		await evaluate(`app.workspace.getLeavesOfType('bigao-differences-view').forEach(l=>l.detach());app.workspace.setActiveLeaf(window.__bigaoSmokeSource,{focus:true});app.commands.executeCommandById('bigao:bigao-compare-and-merge')`);
-		await until(() => evaluate(`!![...document.querySelectorAll('.modal-container')].find(e=>/接受风险|Accept Risk/.test(e.textContent))`), `${kind} merge risk warning`);
+		await until(() => evaluate(`!![...document.querySelectorAll('.modal-container')].find(e=>/接受风险|I accept the risk/i.test(e.textContent))`), `${kind} merge risk warning`);
 		await cdp.call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
 		await cdp.call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
-		assert.ok(await evaluate(`!localStorage.getItem('bigao-merge-warning') && !app.workspace.getLeavesOfType('bigao-differences-view').length`));
+		assert.ok(await evaluate(`!app.loadLocalStorage('bigao-merge-warning') && !app.workspace.getLeavesOfType('bigao-differences-view').length`));
 		const unsaved = await evaluate(`(async()=>{const leaf=window.__bigaoSmokeSource;const original=leaf.view.editor.getValue();leaf.view.editor.setValue(original.replace('春天','冬天'));await new Promise(r=>setTimeout(r,300));const value=leaf.view.editor.getValue();leaf.view.editor.setValue(original);return value.includes('冬天')})()`);
 		assert.ok(unsaved);
 		const editorState = await evaluate(`(()=>{const cm=window.__bigaoSmokeSource.view.editor.cm;const failures=[];app.workspace.editorExtensions.forEach((x,i)=>{try{cm.state.constructor.create({doc:'',extensions:[x]})}catch(e){failures.push({i,error:e.message})}});return {invalidExtensions:failures,errors:window.__bigaoSmokeErrors}})()`);

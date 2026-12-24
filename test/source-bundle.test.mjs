@@ -533,3 +533,72 @@ test('applyPalette sets data-bigao-palette and onunload clears it from the body'
 	assert.equal(attrs.has('data-bigao-palette'), false, 'onunload must remove data-bigao-palette');
 });
 
+test('cancelling RiskyActionModal settles compare-and-merge without accepting warning', async () => {
+	const module = { exports: {} };
+	const commands = [];
+	const storage = new Map();
+	let modalOpened = false;
+	class CancelModalStub {
+		constructor(app) { this.app = app; }
+		open() {
+			modalOpened = true;
+			this.onClose?.();
+		}
+		close() { this.onClose?.(); }
+	}
+	class CancelPluginStub {
+		constructor(runtimeApp) { this.app = runtimeApp; }
+		addCommand(command) { commands.push(command); }
+		addRibbonIcon() { return { addClass() {}, setAttribute() {} }; }
+		registerView() {}
+		registerEditorExtension() {}
+		registerEvent() {}
+		register() {}
+		async loadData() { return null; }
+		async saveData() {}
+	}
+	const app = {
+		loadLocalStorage: (k) => storage.get(k) ?? null,
+		saveLocalStorage: (k, v) => storage.set(k, v),
+		workspace: {
+			getActiveFile: () => { throw new Error('must not proceed past cancelled warning'); },
+			on() { return {}; },
+			onLayoutReady() {},
+			getLeavesOfType: () => [],
+			detachLeavesOfType() {},
+		},
+		vault: { on() { return {}; }, getMarkdownFiles: () => [] },
+	};
+	const obsidian = new Proxy({}, {
+		get: (_target, key) => ({ Plugin: CancelPluginStub, Modal: CancelModalStub, addIcon: () => {} })[key] ?? class {},
+	});
+	new Function(
+		'require', 'module', 'localStorage', 'document', 'activeDocument', 'app', 'console', 'window', builtBundle,
+	)(
+		(id) => id === 'obsidian' ? obsidian : {},
+		module,
+		{ getItem: () => null, setItem() {} },
+		{ body: { setAttribute() {}, removeAttribute() {} }, documentElement: { style: {} }, createElement: () => ({ style: {} }) },
+		{ body: { setAttribute() {}, removeAttribute() {} }, documentElement: { style: {} }, createElement: () => ({ style: {} }) },
+		app,
+		{ log() {}, error() {} },
+		{ setTimeout: () => 1, clearTimeout() {}, setInterval: () => 2, clearInterval() {} },
+	);
+	const plugin = new module.exports.default(app);
+	plugin.onload();
+	const mergeCmd = commands.find((c) => c.id === 'bigao-compare-and-merge');
+	await mergeCmd.editorCallback();
+	assert.equal(modalOpened, true);
+	assert.equal(storage.has('bigao-merge-warning'), false);
+});
+
+test('styles.css scopes all rules and shipped bundle preserves MIT banner', async () => {
+	const css = await readFile(join(root, 'styles.css'), 'utf8');
+	for (const unscoped of [/^\.flex\b/m, /^\.flex-row\b/m, /^\.gap-1\b/m, /^\.no-decoration\b/m, /^\.text-xxs\b/m, /^\.py-0-5\b/m, /^\.mr-2\b/m, /^\.mb-20\b/m]) {
+		assert.doesNotMatch(css, unscoped, `styles.css must not declare unscoped ${unscoped}`);
+	}
+	assert.match(builtBundle, /Phosphor "columns" — MIT/);
+	assert.match(builtBundle, /obsidian-file-diff by Till Friebe — MIT/);
+});
+
+
