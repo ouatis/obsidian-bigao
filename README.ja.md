@@ -25,14 +25,14 @@ Obsidian のネイティブ分割ペインで 2 つのノートを並べて開�
 
 中国語テキストは `Intl.Segmenter` で分かち書きするため、行単位ではなく語単位で差分をハイライトします。両ペインとも未保存のエディタバッファを優先して読み込み、短いデバウンス後に自動更新します。一致するテキストには色をつけず、ハイライト自体がノートへ書き込まれることはありません。現時点では左右（上下）のペインに同じ差分色を用いており、「こちら側に固有の語句」を示します（統一された追加/削除の方向ではありません）。
 
-Collate は Till Friebe 氏の [obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff)（MIT）をもとに生まれ、現在は SigiL が ouatis の Obsidian 製品群のひとつとして、[Desk Lamp](https://github.com/ouatis/obsidian-desklamp)、[Skill Switchboard](https://github.com/ouatis/obsidian-skill-switchboard)、[Scriptorium](https://github.com/ouatis/obsidian-scriptorium) とともにメンテナンスしています。静かなパネルと細い罫線はシリーズ共通の視覚リズムで、配色とフォントは Obsidian のテーマに従います。UI 言語は英語と簡体字中国語に対応しています。
+Collate は Till Friebe 氏の [obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff)（MIT）をもとに生まれ、現在は SigiL が ouatis の Obsidian 製品群のひとつとして、[Scriptorium](https://github.com/ouatis/obsidian-scriptorium)、[Desk Lamp](https://github.com/ouatis/obsidian-desklamp)、[Faircopy](https://github.com/ouatis/obsidian-qinggao)、[Skill Switchboard](https://github.com/ouatis/obsidian-skill-switchboard) とともにメンテナンスしています。静かなパネルと細い罫線はシリーズ共通の視覚リズムで、配色とフォントは Obsidian のテーマに従います。UI 言語は英語と簡体字中国語に対応しています。
 
 > [!NOTE]
 > Collate はデスクトップ版 Obsidian 向けです（Windows で検証済み）。モバイル版には対応していません。
 
 ## インストール
 
-Obsidian 公式コミュニティプラグインから導入できます。コミュニティプラグインを有効にし、**設定 → コミュニティプラグイン → 参照** で **Collate** を検索してください。検索を省く場合は [Obsidian で開く](obsidian://show-plugin?id=bigao)。
+Obsidian 1.8.7 以降が必要です。Obsidian 公式コミュニティプラグインから導入できます。コミュニティプラグインを有効にし、**設定 → コミュニティプラグイン → 参照** で **Collate** を検索してください。検索を省く場合は [Obsidian で開く](obsidian://show-plugin?id=bigao)。
 
 手動で入れる場合は、[リリースページ](https://github.com/ouatis/obsidian-bigao/releases) から `main.js`、`manifest.json`、`styles.css` をダウンロードし、`<vault>/.obsidian/plugins/bigao/` に配置してからプラグインを有効化します。
 
@@ -67,7 +67,7 @@ npm ci && npm run verify
 
 ## ライセンス
 
-上流に準じて MIT です。Collate は Till Friebe 氏の [obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff) をベースにしており、復元基準は上流の `1.1.2` タグ（`d566ded402f72e1508f33b640d6f96d7c32c9a00`）です。元の著作権表記およびライセンス本文は [LICENSE](LICENSE) に保持しています。
+上流に準じて MIT です。Collate は Till Friebe 氏の [obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff) をベースにしており、復元基準は上流の `1.1.2` タグ（`d566ded402f72e1508f33b640d6f96d7c32c9a00`）です。リボンアイコンは [Phosphor Icons](https://phosphoricons.com)（MIT）を使用しています。元の著作権表記およびサードパーティ表記は [LICENSE](LICENSE) と [NOTICE.md](NOTICE.md) に保持しています。
 
 ## デスクシリーズ
 

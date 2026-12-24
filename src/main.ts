@@ -1,7 +1,7 @@
 import { addIcon, Notice, Plugin, TFile } from 'obsidian';
 
 /*
- * Phosphor "columns" — MIT, (c) 2016-present Phosphor
+ * Phosphor "columns" — MIT, (c) 2015-present Phosphor
  *
  * Two hollow rounded sheets side by side: the product's own gesture,
  * "two drafts, side by side". Same inline-path pattern as Desk Lamp's
@@ -247,6 +247,7 @@ export default class FileDiffPlugin extends Plugin {
 						}
 					})();
 				},
+				onCancel: () => resolve(),
 			}).open();
 		});
 	}

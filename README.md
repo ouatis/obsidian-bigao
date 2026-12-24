@@ -65,7 +65,7 @@ npm ci && npm run verify
 
 ## License
 
-MIT, following upstream. Collate is based on [obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff) by Till Friebe; the restoration baseline is the upstream `1.1.2` tag (`d566ded402f72e1508f33b640d6f96d7c32c9a00`). Original copyright and license text are preserved in [LICENSE](LICENSE).
+MIT, following upstream. Collate is based on [obsidian-file-diff](https://github.com/friebetill/obsidian-file-diff) by Till Friebe; the restoration baseline is the upstream `1.1.2` tag (`d566ded402f72e1508f33b640d6f96d7c32c9a00`). Ribbon icon from [Phosphor Icons](https://phosphoricons.com) (MIT). Original copyright and third-party notices live in [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
 
 ## Desk Series
 

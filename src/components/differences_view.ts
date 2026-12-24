@@ -499,6 +499,7 @@ export class DifferencesView extends ItemView {
 					this.leaf.detach();
 					return resolve();
 				},
+				onCancel: () => resolve(),
 			}).open();
 		});
 	}
