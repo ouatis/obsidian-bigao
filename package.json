@@ -1,6 +1,6 @@
 {
   "name": "obsidian-bigao",
-  "version": "0.8.6",
+  "version": "0.8.7",
   "description": "Two drafts, side by side. Native split and full-document diff for Obsidian.",
   "main": "dist/main.js",
   "type": "module",
