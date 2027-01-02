@@ -3,7 +3,7 @@
 	"name": "Collate",
 	"version": "0.8.8",
 	"minAppVersion": "1.8.7",
-	"description": "并排对照两篇笔记，按词高亮差异。Two notes side by side, differences marked word by word.",
+	"description": "Compare notes side by side with word-level diff highlighting and block merge (并排对照两篇笔记，按词高亮差异并逐块合并).",
 	"author": "SigiL",
 	"authorUrl": "https://github.com/ouatis",
 	"isDesktopOnly": true
