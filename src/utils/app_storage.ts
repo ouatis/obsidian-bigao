@@ -18,6 +18,10 @@ export function configureStorage(read: StorageReader): void {
 	globalScope.__bigaoStorage = read;
 }
 
+export function clearStorage(): void {
+	delete globalScope.__bigaoStorage;
+}
+
 export function storageGet(key: string): string | null {
 	try {
 		return globalScope.__bigaoStorage?.(key) ?? null;

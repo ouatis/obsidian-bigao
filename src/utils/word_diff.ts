@@ -1,4 +1,4 @@
-import { diffArrays } from 'diff';
+import { diffArrays, type DiffArraysOptionsAbortable } from 'diff';
 
 import { namespacedId } from '../ids.ts';
 import { storageGet } from './app_storage.ts';
@@ -8,6 +8,10 @@ export interface WordChange {
 	added?: boolean;
 	removed?: boolean;
 }
+
+export const MAX_WORD_DIFF_TOKENS = 800;
+const WORD_DIFF_MAX_EDITS = 400;
+const WORD_DIFF_TIMEOUT_MS = 50;
 
 export function chineseDiffEnabled(): boolean {
 	try {
@@ -89,15 +93,42 @@ export function tokenizeWords(
 	return fallbackTokens(value);
 }
 
+function wholeLineFallback(oldText: string, newText: string): WordChange[] {
+	if (oldText === newText) {
+		return newText ? [{ value: newText, added: false, removed: false }] : [];
+	}
+	const result: WordChange[] = [];
+	if (oldText) result.push({ value: oldText, added: false, removed: true });
+	if (newText) result.push({ value: newText, added: true, removed: false });
+	return result;
+}
+
 export function diffWordsWithTokenizer(
 	oldText: string,
 	newText: string,
 	tokenizer: (value: string) => string[] = tokenizeWords
 ): WordChange[] {
-	const changes = diffArrays(tokenizer(oldText), tokenizer(newText), {
-		comparator: (left, right) =>
+	if (oldText === newText) {
+		return newText ? [{ value: newText, added: false, removed: false }] : [];
+	}
+	const oldTokens = tokenizer(oldText);
+	const newTokens = tokenizer(newText);
+	if (
+		oldTokens.length > MAX_WORD_DIFF_TOKENS ||
+		newTokens.length > MAX_WORD_DIFF_TOKENS
+	) {
+		return wholeLineFallback(oldText, newText);
+	}
+	const options: DiffArraysOptionsAbortable<string> = {
+		comparator: (left: string, right: string) =>
 			left === right || (!/\S/.test(left) && !/\S/.test(right)),
-	});
+		maxEditLength: WORD_DIFF_MAX_EDITS,
+		timeout: WORD_DIFF_TIMEOUT_MS,
+	};
+	const changes = diffArrays(oldTokens, newTokens, options);
+	if (!changes) {
+		return wholeLineFallback(oldText, newText);
+	}
 	return changes.map((change) => ({
 		value: change.value.join(''),
 		added: change.added,

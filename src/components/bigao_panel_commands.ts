@@ -29,27 +29,18 @@ const splitComparisons =
 		SplitComparison
 	>());
 
-function leafShowing(
-	leaves: readonly WorkspaceLeaf[],
-	path: string,
-	exclude?: WorkspaceLeaf
-): WorkspaceLeaf | undefined {
-	return leaves.find(
-		(leaf) =>
-			leaf !== exclude &&
-			leaf.view instanceof MarkdownView &&
-			leaf.view.file?.path === path
-	);
+function comparisonPairKey(sourcePath: string | undefined, comparePath: string): string {
+	return `${sourcePath ?? ''}\0${comparePath}`;
 }
 
 /**
  * Drops entries whose pane was closed or repurposed and returns what is worth
- * persisting: one entry per comparison note path.
+ * persisting: one entry per (sourcePath, comparePath) pair.
  */
 export function snapshotComparisons(app: App): SerializedSplitComparison[] {
 	const markdownLeaves = app.workspace.getLeavesOfType('markdown');
 	const snapshot: SerializedSplitComparison[] = [];
-	const seenPaths = new Set<string>();
+	const seenPairs = new Set<string>();
 	for (const [leaf, comparison] of splitComparisons) {
 		const stillTracked =
 			markdownLeaves.includes(leaf) &&
@@ -59,8 +50,9 @@ export function snapshotComparisons(app: App): SerializedSplitComparison[] {
 			splitComparisons.delete(leaf);
 			continue;
 		}
-		if (seenPaths.has(comparison.comparePath)) continue;
-		seenPaths.add(comparison.comparePath);
+		const pairKey = comparisonPairKey(comparison.sourcePath, comparison.comparePath);
+		if (seenPairs.has(pairKey)) continue;
+		seenPairs.add(pairKey);
 		snapshot.push({
 			comparePath: comparison.comparePath,
 			sourcePath: comparison.sourcePath,
@@ -76,15 +68,34 @@ export function restoreComparisons(
 	saved: readonly SerializedSplitComparison[]
 ): number {
 	const leaves = app.workspace.getLeavesOfType('markdown');
-	const trackedPaths = new Set(
-		[...splitComparisons.values()].map((comparison) => comparison.comparePath)
+	const trackedPairs = new Set(
+		[...splitComparisons.values()].map((comparison) =>
+			comparisonPairKey(comparison.sourcePath, comparison.comparePath)
+		)
 	);
+	const usedLeaves = new Set<WorkspaceLeaf>();
+	for (const [compareLeaf, comparison] of splitComparisons) {
+		usedLeaves.add(compareLeaf);
+		usedLeaves.add(comparison.sourceLeaf);
+	}
 	let restored = 0;
 	for (const entry of saved) {
-		if (!entry.sourcePath || trackedPaths.has(entry.comparePath)) continue;
-		const compareLeaf = leafShowing(leaves, entry.comparePath);
+		const pairKey = comparisonPairKey(entry.sourcePath, entry.comparePath);
+		if (!entry.sourcePath || trackedPairs.has(pairKey)) continue;
+		const compareLeaf = leaves.find(
+			(leaf) =>
+				!usedLeaves.has(leaf) &&
+				leaf.view instanceof MarkdownView &&
+				leaf.view.file?.path === entry.comparePath
+		);
 		if (!compareLeaf) continue;
-		const sourceLeaf = leafShowing(leaves, entry.sourcePath, compareLeaf);
+		const sourceLeaf = leaves.find(
+			(leaf) =>
+				leaf !== compareLeaf &&
+				!usedLeaves.has(leaf) &&
+				leaf.view instanceof MarkdownView &&
+				leaf.view.file?.path === entry.sourcePath
+		);
 		if (!sourceLeaf) continue;
 		splitComparisons.set(compareLeaf, {
 			comparePath: entry.comparePath,
@@ -92,7 +103,9 @@ export function restoreComparisons(
 			direction: entry.direction,
 			sourceLeaf,
 		});
-		trackedPaths.add(entry.comparePath);
+		trackedPairs.add(pairKey);
+		usedLeaves.add(compareLeaf);
+		usedLeaves.add(sourceLeaf);
 		restored += 1;
 	}
 	return restored;
@@ -186,6 +199,19 @@ export async function startSplitComparison(
 				throw new Error(t.errorPaneNotLoaded(compareFile.name));
 			}
 			await workspace.revealLeaf(leaf);
+			// Release any prior comparison sharing either leaf so two pairs never
+			// overwrite each other's inline highlights on the same editor.
+			for (const [trackedLeaf, tracked] of [...splitComparisons]) {
+				if (
+					trackedLeaf === leaf ||
+					trackedLeaf === sourceLeaf ||
+					tracked.sourceLeaf === sourceLeaf ||
+					tracked.sourceLeaf === leaf
+				) {
+					clearInlineDiffForLeaves(tracked.sourceLeaf, trackedLeaf);
+					splitComparisons.delete(trackedLeaf);
+				}
+			}
 			splitComparisons.set(leaf, {
 				comparePath: compareFile.path,
 				sourcePath: targetFile.path,

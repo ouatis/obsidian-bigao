@@ -1,5 +1,5 @@
 import { structuredPatch, type StructuredPatchOptionsAbortable } from 'diff';
-import { ItemView, TFile, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+import { ItemView, Notice, TFile, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 import { Difference } from '../data/difference.ts';
 import { FileDifferences } from '../data/file_differences.ts';
 import {
@@ -16,12 +16,11 @@ import {
 	MAX_COMPARISON_DIFF_EDITS,
 	MAX_COMPARISON_LINES,
 } from '../data/comparison_limits.ts';
-import { preventEmptyString } from '../utils/string_utils.ts';
-import { diffWordsWithTokenizer } from '../utils/word_diff.ts';
+import { countLines, preventEmptyString } from '../utils/string_utils.ts';
+import { diffWordsWithTokenizer, tokenizeWords } from '../utils/word_diff.ts';
 import { namespacedId } from '../ids.ts';
 import { getStrings } from '../i18n.ts';
 import { readOpenEditorText } from '../utils/open_editor_text.ts';
-import { tokenizeWords } from '../utils/word_diff.ts';
 import { ActionLine } from './action_line.ts';
 import { DeleteFileModal } from './modals/delete_file_modal.ts';
 
@@ -40,6 +39,9 @@ export class DifferencesView extends ItemView {
 	private updateRevision = 0;
 	private comparisonError: string | null = null;
 	private editorUpdateTimer: number | null = null;
+	private mergeInFlight = false;
+	private closed = false;
+	private hasInitialScroll = false;
 
 	constructor(leaf: WorkspaceLeaf) {
 		super(leaf);
@@ -47,6 +49,7 @@ export class DifferencesView extends ItemView {
 		this.registerEvent(
 			this.app.vault.on('modify', async (file) => {
 				if (
+					this.mergeInFlight ||
 					!this.state ||
 					(file !== this.state.file1 && file !== this.state.file2)
 				) {
@@ -54,13 +57,41 @@ export class DifferencesView extends ItemView {
 				}
 
 				this.clearEditorUpdateTimer();
-				if (await this.updateState()) this.build();
+				if (await this.updateState()) this.build({ preserveScroll: true });
+			})
+		);
+		this.registerEvent(
+			this.app.vault.on('delete', (file) => {
+				if (
+					!this.state ||
+					(file !== this.state.file1 && file !== this.state.file2)
+				) {
+					return;
+				}
+				this.clearEditorUpdateTimer();
+				this.updateRevision += 1;
+				this.comparisonError = getStrings().errorFileDeleted(file.name);
+				this.build();
+			})
+		);
+		this.registerEvent(
+			this.app.vault.on('rename', (file) => {
+				if (
+					!this.state ||
+					(file !== this.state.file1 && file !== this.state.file2)
+				) {
+					return;
+				}
+				(this.leaf as WorkspaceLeaf & { updateHeader?: () => void }).updateHeader?.();
+				this.clearEditorUpdateTimer();
+				void this.refreshComparison(true);
 			})
 		);
 		this.registerEvent(
 			this.app.workspace.on('editor-change', (_editor, info) => {
 				const file = info?.file;
 				if (
+					this.mergeInFlight ||
 					!file ||
 					!this.state ||
 					(file.path !== this.state.file1.path && file.path !== this.state.file2.path)
@@ -86,7 +117,7 @@ export class DifferencesView extends ItemView {
 	/** Move pairs surviving the unpair filter, by both sides' difference indexes. */
 	private movePairByIndex: Map<number, BlockPair> = new Map();
 
-	/** Move pairs the user split apart, keyed by removed-block content. */
+	/** Move pairs the user split apart, keyed by removed-block content and positions. */
 	private unpairedMoveKeys = new Set<string>();
 
 	private file1Lines: string[] = [];
@@ -114,19 +145,26 @@ export class DifferencesView extends ItemView {
 		result: ViewStateResult
 	): Promise<void> {
 		this.clearEditorUpdateTimer();
+		this.closed = false;
+		this.unpairedMoveKeys.clear();
+		this.wasDeleteModalShown = false;
+		this.hasInitialScroll = false;
 		await super.setState(state, result);
 		this.state = state;
 
 		if (await this.updateState()) this.build();
 	}
 
-	onunload(): void {
+	override onunload(): void {
+		this.closed = true;
 		this.updateRevision += 1;
 		this.clearEditorUpdateTimer();
 		void this.state?.continueCallback?.(false);
+		super.onunload();
 	}
 
 	override async onClose(): Promise<void> {
+		this.closed = true;
 		this.updateRevision += 1;
 		this.clearEditorUpdateTimer();
 		void this.state?.continueCallback?.(false);
@@ -137,7 +175,7 @@ export class DifferencesView extends ItemView {
 		this.clearEditorUpdateTimer();
 		this.editorUpdateTimer = window.setTimeout(() => {
 			this.editorUpdateTimer = null;
-			void this.refreshComparison();
+			void this.refreshComparison(true);
 		}, 180);
 	}
 
@@ -147,8 +185,19 @@ export class DifferencesView extends ItemView {
 		this.editorUpdateTimer = null;
 	}
 
-	private async refreshComparison(): Promise<void> {
-		if (await this.updateState()) this.build();
+	private async refreshComparison(preserveScroll = false): Promise<void> {
+		if (await this.updateState()) this.build({ preserveScroll });
+	}
+
+	private async runMergeWrite(task: () => Promise<void>): Promise<void> {
+		if (this.mergeInFlight || this.closed) return;
+		this.mergeInFlight = true;
+		this.clearEditorUpdateTimer();
+		try {
+			await task();
+		} finally {
+			this.mergeInFlight = false;
+		}
 	}
 
 	private async updateState(): Promise<boolean> {
@@ -161,14 +210,11 @@ export class DifferencesView extends ItemView {
 				readOpenEditorText(this.app, state.file1),
 				readOpenEditorText(this.app, state.file2),
 			]);
-			if (revision !== this.updateRevision || state !== this.state) return false;
+			if (revision !== this.updateRevision || state !== this.state || this.closed) return false;
 
 			const tooLongMessage = (file: TFile, content: string): string | null => {
 				const t = getStrings();
-				const lineCount = Math.max(
-					1,
-					content.split('\n').length - (content.endsWith('\n') ? 1 : 0)
-				);
+				const lineCount = countLines(content);
 				if (lineCount > MAX_COMPARISON_LINES) {
 					return t.limitLines(file.name, MAX_COMPARISON_LINES);
 				}
@@ -185,14 +231,16 @@ export class DifferencesView extends ItemView {
 				return true;
 			}
 
+			// Normalize line endings for diffing while preserving trailing spaces
+			// (such as Markdown two-space hard line breaks).
 			const file1Lines = file1Content
+				.replace(/\r\n?/g, '\n')
 				.concat('\n')
-				.split('\n')
-				.map((line) => line.trimEnd());
+				.split('\n');
 			const file2Lines = file2Content
+				.replace(/\r\n?/g, '\n')
 				.concat('\n')
-				.split('\n')
-				.map((line) => line.trimEnd());
+				.split('\n');
 			const diffOptions = {
 				maxEditLength: MAX_COMPARISON_DIFF_EDITS,
 				timeout: COMPARISON_DIFF_TIMEOUT_MS,
@@ -225,7 +273,7 @@ export class DifferencesView extends ItemView {
 				this.movePairByIndex.set(pair.added.differenceIndex, pair);
 				this.movePairByIndex.set(pair.removed.differenceIndex, pair);
 			}
-			if (revision !== this.updateRevision || state !== this.state) return false;
+			if (revision !== this.updateRevision || state !== this.state || this.closed) return false;
 			this.file1Content = file1Content;
 			this.file2Content = file2Content;
 			this.file1Lines = file1Lines;
@@ -234,7 +282,7 @@ export class DifferencesView extends ItemView {
 			this.comparisonError = null;
 			return true;
 		} catch (error) {
-			if (revision !== this.updateRevision || state !== this.state) return false;
+			if (revision !== this.updateRevision || state !== this.state || this.closed) return false;
 			console.error(getStrings().logFullDiffFailed, error);
 			this.comparisonError = getStrings().readError(
 				error instanceof Error ? error.message : String(error)
@@ -243,7 +291,10 @@ export class DifferencesView extends ItemView {
 		}
 	}
 
-	private build(): void {
+	private build(options: { preserveScroll?: boolean } = {}): void {
+		const preserveScroll = options.preserveScroll === true && this.hasInitialScroll;
+		const previousScrollTop = preserveScroll ? this.contentEl.scrollTop : 0;
+
 		this.contentEl.empty();
 		if (this.comparisonError) {
 			this.contentEl.createDiv({ cls: 'file-diff__error', text: this.comparisonError });
@@ -257,14 +308,21 @@ export class DifferencesView extends ItemView {
 		this.buildLines(container);
 		this.buildSummaryLine(container);
 
-		this.scrollToFirstDifference();
+		if (preserveScroll) {
+			this.contentEl.scrollTop = previousScrollTop;
+		} else {
+			this.hasInitialScroll = true;
+			this.scrollToFirstDifference();
+		}
+
 		if (
 			this.fileDifferences.differences.length === 0 &&
 			this.state.showMergeOption &&
-			!this.wasDeleteModalShown
+			!this.wasDeleteModalShown &&
+			this.file1Content.replace(/\r\n/g, '\n') ===
+				this.file2Content.replace(/\r\n/g, '\n')
 		) {
-			this.wasDeleteModalShown = true;
-			void this.showDeleteModal();
+			void this.maybeShowDeleteModal(this.updateRevision, this.state);
 		}
 	}
 
@@ -345,6 +403,7 @@ export class DifferencesView extends ItemView {
 		if (this.state.showMergeOption) {
 			const pair = this.movePairByIndex.get(differenceIndex);
 			if (pair && pair.added.differenceIndex === differenceIndex) {
+				const removedDifference = this.fileDifferences.differences[pair.removed.differenceIndex];
 				// One decision controls both halves; the merged line lives on the
 				// moved-in hunk and the moved-out hunk carries only its badge.
 				new ActionLine({
@@ -355,7 +414,11 @@ export class DifferencesView extends ItemView {
 					file1Content: this.file1Content,
 					file2Content: this.file2Content,
 					movePair: {
-						removed: { start: pair.removed.start, lines: pair.removed.lines },
+						removed: {
+							start: pair.removed.start,
+							file2Start: removedDifference.file2Start,
+							lines: pair.removed.lines,
+						},
 						added: {
 							file1Start: difference.file1Start,
 							file2Start: pair.added.start,
@@ -363,16 +426,15 @@ export class DifferencesView extends ItemView {
 						},
 						score: pair.score,
 						onUnpair: () => {
-							this.unpairedMoveKeys.add(movePairKey(pair.removed.lines));
-							void (async () => {
-								if (await this.updateState()) this.build();
-							})();
+							this.unpairedMoveKeys.add(
+								movePairKey(pair.removed.lines, pair.removed.start, pair.added.start)
+							);
+							void this.refreshComparison(true);
 						},
 					},
+					runMergeWrite: (task) => this.runMergeWrite(task),
 					triggerRebuild: () => {
-						void (async () => {
-							if (await this.updateState()) this.build();
-						})();
+						void this.refreshComparison(true);
 					},
 				}).build(container);
 			} else if (!pair) {
@@ -383,10 +445,9 @@ export class DifferencesView extends ItemView {
 					file2: this.state.file2,
 					file1Content: this.file1Content,
 					file2Content: this.file2Content,
+					runMergeWrite: (task) => this.runMergeWrite(task),
 					triggerRebuild: () => {
-						void (async () => {
-							if (await this.updateState()) this.build();
-						})();
+						void this.refreshComparison(true);
 					},
 				}).build(container);
 			}
@@ -452,7 +513,7 @@ export class DifferencesView extends ItemView {
 				}
 				fragment.appendChild(span);
 			}
-		} else if(line1 != undefined && line2 == undefined) {
+		} else if (line1 != undefined && line2 == undefined) {
 			const span = createSpan();
 			// Necessary to give the line a height when it's empty.
 			span.textContent = preventEmptyString(line1);
@@ -469,23 +530,66 @@ export class DifferencesView extends ItemView {
 		if (this.fileDifferences.differences.length === 0) {
 			return;
 		}
-
-		const containerRect = this.contentEl
-			.getElementsByClassName('file-diff__container')[0]
-			.getBoundingClientRect();
-		const elementRect = this.contentEl
-			.getElementsByClassName('difference')[0]
-			.getBoundingClientRect();
+		if (typeof this.contentEl.getElementsByClassName !== 'function') {
+			return;
+		}
+		const containerEl = this.contentEl.getElementsByClassName('file-diff__container')[0];
+		const differenceEl = this.contentEl.getElementsByClassName('difference')[0];
+		if (!containerEl || !differenceEl) {
+			return;
+		}
+		const containerRect = containerEl.getBoundingClientRect();
+		const elementRect = differenceEl.getBoundingClientRect();
 		this.contentEl.scrollTo({
 			top: elementRect.top - containerRect.top - 100,
 			behavior: 'smooth',
 		});
 	}
 
-	async showDeleteModal(): Promise<void> {
-		// Wait a moment to avoid appearing overly aggressive with the modal
-		await sleep(200);
+	private async maybeShowDeleteModal(revision: number, state: ViewState): Promise<void> {
+		try {
+			// Wait a moment to avoid appearing overly aggressive with the modal.
+			await sleep(200);
+			if (
+				this.closed ||
+				this.wasDeleteModalShown ||
+				revision !== this.updateRevision ||
+				state !== this.state
+			) {
+				return;
+			}
+			// Confirm the saved disk files also match verbatim (LF-normalized) so
+			// unsaved editor edits or trailing-space differences never prompt deletion.
+			const [disk1, disk2] = await Promise.all([
+				this.app.vault.cachedRead(state.file1),
+				this.app.vault.cachedRead(state.file2),
+			]);
+			if (
+				this.closed ||
+				this.wasDeleteModalShown ||
+				revision !== this.updateRevision ||
+				state !== this.state
+			) {
+				return;
+			}
+			if (disk1.replace(/\r\n/g, '\n') !== disk2.replace(/\r\n/g, '\n')) {
+				return;
+			}
+			this.wasDeleteModalShown = true;
+			await this.showDeleteModal();
+		} catch (error) {
+			console.error(getStrings().logFullDiffFailed, error);
+			if (typeof Notice === 'function') {
+				new Notice(
+					getStrings().noticeDeleteFailed(
+						error instanceof Error ? error.message : String(error)
+					)
+				);
+			}
+		}
+	}
 
+	async showDeleteModal(): Promise<void> {
 		return new Promise((resolve, reject) => {
 			new DeleteFileModal({
 				app: this.app,

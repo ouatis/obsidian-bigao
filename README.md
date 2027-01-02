@@ -47,7 +47,7 @@ Manual install: download `main.js`, `manifest.json`, and `styles.css` from the [
 | `Collate: Compare and merge` | Diff view with per-hunk merge actions |
 | `Collate: Find sync conflicts and merge` | Walk through `sync-conflict` notes and merge them one by one |
 
-The ribbon icon (two columns) starts side-by-side comparison directly; in Simplified Chinese Obsidian the commands read `比稿：…`. The side panel follows the source cursor while you write (toggle in its header), and `Close side-by-side comparison` leaves repurposed panes untouched. Moved blocks pair into one decision (accept, reject, or split; near-moves note route edits). Merge actions modify notes — review differences and keep backups before confirming.
+The ribbon icon (two columns) starts side-by-side comparison directly; in Simplified Chinese Obsidian the commands read `比稿：…`. `Close side-by-side comparison` leaves repurposed panes untouched. Moved blocks pair into one decision (accept, reject, or split; near-moves note in-transit edits). Merge actions modify notes — review differences and keep backups before confirming.
 
 ## Notes on scale
 

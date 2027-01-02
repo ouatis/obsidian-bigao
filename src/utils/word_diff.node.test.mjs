@@ -27,3 +27,15 @@ test('fallback tokenization preserves source text when joined', () => {
   const source = `a\tb (c)\n中文`;
   assert.equal(tokenizeWords(source, false).join(''), source);
 });
+
+test('falls back cleanly to whole-line diff on very long single lines without stalling', () => {
+  const left = Array.from({ length: 2000 }, (_, i) => `old${i}`).join(' ');
+  const right = Array.from({ length: 2000 }, (_, i) => `new${i}`).join(' ');
+  const started = performance.now();
+  const changes = diffWordsWithTokenizer(left, right);
+  const elapsed = performance.now() - started;
+  assert.equal(changes.length, 2);
+  assert.equal(changes[0].removed, true);
+  assert.equal(changes[1].added, true);
+  assert.ok(elapsed < 250, `Expected bounded word diff, took ${elapsed.toFixed(1)}ms`);
+});

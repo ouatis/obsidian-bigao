@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyMove, replaceLine } from './string_utils.ts';
+import {
+  applyMove,
+  countLines,
+  deleteLines,
+  insertLines,
+  replaceLine,
+  replaceLines,
+} from './string_utils.ts';
 
 test('replaceLine replaces one line at the requested position', () => {
   const actual = replaceLine({
@@ -40,6 +47,61 @@ test('replaceLine replaces two lines with one', () => {
     linesToReplace: 2,
   });
   assert.equal(actual, 'line1\nline5\nline4');
+});
+
+test('replaceLines keeps a single blank line instead of deleting it', () => {
+  const actual = replaceLines({
+    fullText: 'A\nB\nC',
+    newLines: [''],
+    position: 1,
+    linesToReplace: 1,
+  });
+  assert.equal(actual, 'A\n\nC');
+});
+
+test('replaceLines, insertLines, deleteLines, and applyMove preserve CRLF and trailing spaces', () => {
+  assert.equal(
+    replaceLines({
+      fullText: 'A  \r\nB  \r\nC',
+      newLines: ['X  '],
+      position: 1,
+      linesToReplace: 1,
+    }),
+    'A  \r\nX  \r\nC',
+  );
+  assert.equal(
+    insertLines({
+      fullText: 'A\r\nC',
+      newLines: ['B  '],
+      position: 1,
+    }),
+    'A\r\nB  \r\nC',
+  );
+  assert.equal(
+    deleteLines({
+      fullText: 'A\r\nB\r\nC',
+      position: 1,
+      count: 1,
+    }),
+    'A\r\nC',
+  );
+  assert.equal(
+    applyMove({
+      fullText: 'B\r\nC\r\nA',
+      removedStart: 2,
+      removedCount: 1,
+      insertStart: 0,
+      insertedLines: ['A'],
+    }),
+    'A\r\nB\r\nC',
+  );
+});
+
+test('countLines ignores a normal trailing newline for both LF and CRLF', () => {
+  assert.equal(countLines('a\nb\n'), 2);
+  assert.equal(countLines('a\r\nb\r\n'), 2);
+  assert.equal(countLines('a\nb'), 2);
+  assert.equal(countLines(''), 1);
 });
 
 test('applyMove moves a block down (removal before insertion)', () => {

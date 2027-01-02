@@ -7,6 +7,7 @@ import {
 	movePairingsFromPairs,
 	pairMovedBlocks,
 } from './block_pairing.ts';
+import { tokenizeWords } from '../utils/word_diff.ts';
 
 function difference(file1Start, file1Lines, file2Start, file2Lines) {
 	return new Difference({ file1Start, file1Lines, file2Start, file2Lines });
@@ -78,4 +79,51 @@ test('filterUnpairedMoves keeps other pairs when one is unpaired', () => {
 	const kept = filterUnpairedMoves(pairs, new Set([movePairKey(['first move'])]));
 	assert.equal(kept.length, 1);
 	assert.equal(kept[0].removed.lines.join('\n'), 'second move');
+});
+
+test('position-qualified movePairKey unpairs only the selected duplicate move block', () => {
+	const differences = [
+		difference(0, ['repeated paragraph'], 0, []),
+		difference(2, [], 2, ['repeated paragraph']),
+		difference(10, ['repeated paragraph'], 10, []),
+		difference(14, [], 14, ['repeated paragraph']),
+	];
+	const pairs = pairMovedBlocks(differences);
+	assert.equal(pairs.length, 2);
+	const first = pairs[0];
+	const kept = filterUnpairedMoves(
+		pairs,
+		new Set([movePairKey(first.removed.lines, first.removed.start, first.added.start)])
+	);
+	assert.equal(kept.length, 1);
+	assert.notEqual(kept[0].removed.start, first.removed.start);
+});
+
+test('pairMovedBlocks ignores punctuation, Markdown tables, code fences, and horizontal rules', () => {
+	for (const [removedLines, addedLines] of [
+		[['| Name | Age | City |'], ['| Foo | Bar | Baz |']],
+		[['A, B, C.'], ['X, Y, Z.']],
+		[['甲、乙、丙。'], ['丁、戊、己。']],
+		[['```'], ['```']],
+		[['---'], ['---']],
+	]) {
+		const differences = [
+			difference(0, removedLines, 0, []),
+			difference(5, [], 5, addedLines),
+		];
+		assert.deepEqual(pairMovedBlocks(differences, tokenizeWords), []);
+	}
+});
+
+test('pairMovedBlocks stays fast when many small hunks exceed the pair check cap', () => {
+	const differences = [];
+	for (let i = 0; i < 300; i += 1) {
+		differences.push(difference(i * 4, [`旧段落编号 ${i} 的正文内容`], i * 4, []));
+		differences.push(difference(i * 4 + 2, [], i * 4 + 2, [`新段落编号 ${i} 的正文内容`]));
+	}
+	const started = performance.now();
+	const pairs = pairMovedBlocks(differences, tokenizeWords);
+	const elapsed = performance.now() - started;
+	assert.deepEqual(pairs, []);
+	assert.ok(elapsed < 250, `Expected pairMovedBlocks to stay fast, took ${elapsed.toFixed(1)}ms`);
 });

@@ -18,6 +18,11 @@ export interface Strings {
 	noticeNoOtherNotes: string;
 	noticeOpenEditorFirst: string;
 	noticeOpenFailed: (error: string) => string;
+	noticeNoSyncConflicts: string;
+	noticeMergeStale: string;
+	noticeMergeFailed: (error: string) => string;
+	noticeDeleteFailed: (error: string) => string;
+	errorFileDeleted: (name: string) => string;
 	errorPaneNotLoaded: (name: string) => string;
 	/** 对照稿选择器。Comparison-note picker. */
 	pickerPlaceholder: string;

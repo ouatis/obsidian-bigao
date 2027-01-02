@@ -12,6 +12,11 @@ export const EN: Strings = {
 	noticeNoOtherNotes: 'No other notes in this vault to compare against',
 	noticeOpenEditorFirst: 'Collate: Open a note in the editor first',
 	noticeOpenFailed: (error) => `Collate: Failed to open the comparison — ${error}`,
+	noticeNoSyncConflicts: 'Collate: No sync conflicts found',
+	noticeMergeStale: 'Collate: The note changed since this diff loaded. Refreshed — please review and try again.',
+	noticeMergeFailed: (error) => `Collate: Failed to update the note — ${error}`,
+	noticeDeleteFailed: (error) => `Collate: Failed to move the file to trash — ${error}`,
+	errorFileDeleted: (name) => `"${name}" was deleted or moved away.`,
 	errorPaneNotLoaded: (name) => `"${name}" did not load into a split pane`,
 
 	pickerPlaceholder: 'Pick a note to compare against… (type a name or path to filter)',

@@ -4,6 +4,7 @@ import { computePanelDifferences, MAX_PANEL_LINES } from '../data/panel_differen
 import type { PanelDifference } from '../data/panel_differences.ts';
 import { buildInlineDecorationRanges } from '../data/inline_decoration_ranges.ts';
 import { getStrings } from '../i18n.ts';
+import { countLines } from '../utils/string_utils.ts';
 import { tokenizeWords } from '../utils/word_diff.ts';
 
 interface SplitComparison {
@@ -50,6 +51,10 @@ function getEditorView(editor: Editor): InlineEditorView | null {
 	}
 }
 
+function resolveDocument(view: InlineEditorView): Document {
+	return view.scrollDOM.ownerDocument ?? activeDocument;
+}
+
 interface MarkdownEditorView {
 	file: { path: string } | null;
 	editor: Editor;
@@ -63,6 +68,14 @@ function asMarkdownEditorView(view: unknown): MarkdownEditorView | null {
 		: null;
 }
 
+function unobserveEditor(editor: Editor): void {
+	const subscription = observedEditors.get(editor);
+	if (!subscription) return;
+	subscription.view.scrollDOM.removeEventListener('scroll', subscription.scrollHandler);
+	subscription.resizeObserver?.disconnect();
+	observedEditors.delete(editor);
+}
+
 function removeOverlay(editor: Editor): void {
 	const timer = pendingOverlayRenders.get(editor);
 	if (timer !== undefined) window.clearTimeout(timer);
@@ -72,10 +85,11 @@ function removeOverlay(editor: Editor): void {
 }
 
 function getOverlay(editor: Editor, view: InlineEditorView): HTMLElement {
+	const doc = resolveDocument(view);
 	let overlay = inlineOverlays.get(editor);
-	if (!overlay || overlay.parentElement !== view.scrollDOM) {
+	if (!overlay || overlay.parentElement !== view.scrollDOM || overlay.ownerDocument !== doc) {
 		overlay?.remove();
-		overlay = createDiv();
+		overlay = doc.createElement('div');
 		overlay.className = 'bigao-inline-overlay';
 		overlay.setAttribute('aria-hidden', 'true');
 		view.scrollDOM.appendChild(overlay);
@@ -87,11 +101,7 @@ function getOverlay(editor: Editor, view: InlineEditorView): HTMLElement {
 function renderInlineOverlay(editor: Editor): void {
 	const view = getEditorView(editor);
 	const data = inlineDiffData.get(editor);
-	if (!view) {
-		removeOverlay(editor);
-		return;
-	}
-	if (!data) {
+	if (!view || !data) {
 		removeOverlay(editor);
 		return;
 	}
@@ -101,15 +111,25 @@ function renderInlineOverlay(editor: Editor): void {
 		return;
 	}
 
+	const doc = resolveDocument(view);
 	const overlay = getOverlay(editor, view);
-	const fragment = createFragment();
+	const fragment = doc.createDocumentFragment();
 	const ranges = buildInlineDecorationRanges(data.text, data.differences);
+	const scrollerRect = view.scrollDOM.getBoundingClientRect();
+	const scrollLeft = view.scrollDOM.scrollLeft;
+	const scrollTop = view.scrollDOM.scrollTop;
+	const viewportFrom = view.viewport.from;
+	const viewportTo = view.viewport.to;
+
 	for (const range of ranges) {
-		if (range.to < view.viewport.from || range.from > view.viewport.to) continue;
+		if (range.to < viewportFrom || range.from > viewportTo) continue;
+		const clampedFrom = Math.max(range.from, viewportFrom);
+		const clampedTo = Math.min(range.to, viewportTo);
+
 		if (range.kind === 'line') {
 			let lineElement: Element | null;
 			try {
-				const node = view.domAtPos(range.from, 1).node;
+				const node = view.domAtPos(clampedFrom, 1).node;
 				lineElement = (node.nodeType === Node.ELEMENT_NODE ? node as Element : node.parentElement)
 					?.closest('.cm-line') ?? null;
 			} catch {
@@ -117,28 +137,27 @@ function renderInlineOverlay(editor: Editor): void {
 			}
 			const line = lineElement?.getBoundingClientRect();
 			if (!line || line.height <= 0) continue;
-			const marker = createSpan();
+			const marker = doc.createElement('span');
 			marker.className = `bigao-inline-line-marker ${range.className}`;
-			const scrollerRect = view.scrollDOM.getBoundingClientRect();
-			marker.style.left = `${Math.max(0, line.left - scrollerRect.left + view.scrollDOM.scrollLeft - 6)}px`;
-			marker.style.top = `${line.top - scrollerRect.top + view.scrollDOM.scrollTop}px`;
+			marker.style.left = `${Math.max(0, line.left - scrollerRect.left + scrollLeft - 6)}px`;
+			marker.style.top = `${line.top - scrollerRect.top + scrollTop}px`;
 			marker.style.height = `${line.height}px`;
 			fragment.appendChild(marker);
 			continue;
 		}
 
+		if (clampedTo <= clampedFrom) continue;
 		try {
-			const from = view.domAtPos(range.from, 1);
-			const to = view.domAtPos(range.to, -1);
-			const domRange = activeDocument.createRange();
+			const from = view.domAtPos(clampedFrom, 1);
+			const to = view.domAtPos(clampedTo, -1);
+			const domRange = doc.createRange();
 			domRange.setStart(from.node, from.offset);
 			domRange.setEnd(to.node, to.offset);
 			for (const rect of Array.from(domRange.getClientRects())) {
-				const marker = createSpan();
+				const marker = doc.createElement('span');
 				marker.className = range.className;
-				const scrollerRect = view.scrollDOM.getBoundingClientRect();
-				marker.style.left = `${rect.left - scrollerRect.left + view.scrollDOM.scrollLeft}px`;
-				marker.style.top = `${rect.top - scrollerRect.top + view.scrollDOM.scrollTop}px`;
+				marker.style.left = `${rect.left - scrollerRect.left + scrollLeft}px`;
+				marker.style.top = `${rect.top - scrollerRect.top + scrollTop}px`;
 				marker.style.width = `${rect.width}px`;
 				marker.style.height = `${rect.height}px`;
 				fragment.appendChild(marker);
@@ -162,11 +181,7 @@ function scheduleOverlayRender(editor: Editor): void {
 function observeEditor(editor: Editor): void {
 	const view = getEditorView(editor);
 	if (!view || observedEditors.get(editor)?.view === view) return;
-	const oldSubscription = observedEditors.get(editor);
-	if (oldSubscription) {
-		oldSubscription.view.scrollDOM.removeEventListener('scroll', oldSubscription.scrollHandler);
-		oldSubscription.resizeObserver?.disconnect();
-	}
+	unobserveEditor(editor);
 	const scrollHandler = () => scheduleOverlayRender(editor);
 	view.scrollDOM.addEventListener('scroll', scrollHandler, { passive: true });
 	let resizeObserver: ResizeObserver | undefined;
@@ -185,11 +200,9 @@ function pruneObservedEditors(app: App): void {
 			.map((leaf) => asMarkdownEditorView(leaf.view)?.editor)
 			.filter((editor): editor is Editor => Boolean(editor))
 	);
-	for (const [editor, subscription] of observedEditors) {
-		if (liveEditors.has(editor)) continue;
-		subscription.view.scrollDOM.removeEventListener('scroll', subscription.scrollHandler);
-		subscription.resizeObserver?.disconnect();
-		observedEditors.delete(editor);
+	for (const editor of [...observedEditors.keys()]) {
+		if (liveEditors.has(editor) && inlineDiffData.has(editor)) continue;
+		unobserveEditor(editor);
 		inlineDiffData.delete(editor);
 		removeOverlay(editor);
 	}
@@ -203,6 +216,7 @@ function setEditorDifferences(editor: Editor | undefined, differences: PanelDiff
 		scheduleOverlayRender(editor);
 	} else {
 		inlineDiffData.delete(editor);
+		unobserveEditor(editor);
 		removeOverlay(editor);
 	}
 }
@@ -267,8 +281,8 @@ function refreshInlineDiffs(app: App): void {
 			continue;
 		}
 		if (
-			sourceText.split('\n').length > MAX_PANEL_LINES ||
-			compareText.split('\n').length > MAX_PANEL_LINES
+			countLines(sourceText) > MAX_PANEL_LINES ||
+			countLines(compareText) > MAX_PANEL_LINES
 		) {
 			setEditorDifferences(sourceMarkdownView.editor, [], '');
 			setEditorDifferences(compareMarkdownView.editor, [], '');
@@ -337,14 +351,39 @@ export function registerInlineDiffRuntime(plugin: Plugin): void {
 			comparison.comparePath === file.path || comparison.sourcePath === file.path
 		)) scheduleInlineDiffRefresh(app);
 	}));
+	plugin.registerEvent(app.vault.on('rename', (file, oldPath) => {
+		let touched = false;
+		for (const comparison of getRegistry().values()) {
+			if (comparison.comparePath === oldPath) {
+				comparison.comparePath = file.path;
+				touched = true;
+			}
+			if (comparison.sourcePath === oldPath) {
+				comparison.sourcePath = file.path;
+				touched = true;
+			}
+		}
+		if (touched) scheduleInlineDiffRefresh(app, 0);
+	}));
+	plugin.registerEvent(app.vault.on('delete', (file) => {
+		const registry = getRegistry();
+		let touched = false;
+		for (const [compareLeaf, comparison] of [...registry]) {
+			if (comparison.comparePath === file.path || comparison.sourcePath === file.path) {
+				clearInlineDiffForLeaves(comparison.sourceLeaf, compareLeaf);
+				registry.delete(compareLeaf);
+				touched = true;
+			}
+		}
+		if (touched) scheduleInlineDiffRefresh(app, 0);
+	}));
 	plugin.register(() => {
 		cancelInlineDiffRefresh(app);
-		for (const [editor, subscription] of observedEditors) {
-			subscription.view.scrollDOM.removeEventListener('scroll', subscription.scrollHandler);
-			subscription.resizeObserver?.disconnect();
+		for (const editor of [...observedEditors.keys()]) {
+			unobserveEditor(editor);
+			inlineDiffData.delete(editor);
 			removeOverlay(editor);
 		}
-		observedEditors.clear();
 	});
 	scheduleInlineDiffRefresh(app);
 }
