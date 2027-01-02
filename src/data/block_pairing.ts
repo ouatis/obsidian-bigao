@@ -22,12 +22,17 @@ export interface MoveInfo {
 export interface BlockPairingOptions {
 	threshold?: number;
 	maxBlockChars?: number;
+	maxPairChecks?: number;
 }
 
 /** Blocks below this word-overlap are treated as unrelated, not as moves. */
 const BLOCK_MATCH_THRESHOLD = 0.5;
 /** Blocks larger than this are skipped for pairing (cost guard). */
 const MAX_BLOCK_CHARS = 20_000;
+/** Cap on added × removed pair comparisons so pathological diffs stay responsive. */
+const MAX_PAIR_CHECKS = 4_000;
+/** Matches tokens that carry real words or digits rather than pure punctuation/Markdown syntax. */
+const CONTENT_TOKEN_RE = /[\p{L}\p{N}]/u;
 
 function tokenize(text: string, wordTokenizer?: WordTokenizer): string[] {
 	if (wordTokenizer) {
@@ -40,18 +45,16 @@ function tokenize(text: string, wordTokenizer?: WordTokenizer): string[] {
 	return text ? text.split(/(\s+)/) : [];
 }
 
-/** Bag-of-words overlap over trimmed tokens: 1 for identical content, 0 for disjoint. */
-export function lineSimilarity(
-	oldLine: string,
-	currentLine: string,
-	wordTokenizer?: WordTokenizer
+function contentTokens(text: string, wordTokenizer?: WordTokenizer): string[] {
+	return tokenize(text, wordTokenizer).filter(
+		(token) => token && CONTENT_TOKEN_RE.test(token)
+	);
+}
+
+function tokenBagOverlap(
+	oldTokens: readonly string[],
+	currentTokens: readonly string[]
 ): number {
-	const oldTokens = tokenize(oldLine, wordTokenizer).filter(
-		(token) => token && token.trim()
-	);
-	const currentTokens = tokenize(currentLine, wordTokenizer).filter(
-		(token) => token && token.trim()
-	);
 	if (!oldTokens.length || !currentTokens.length) return 0;
 
 	const counts = new Map<string, number>();
@@ -67,6 +70,18 @@ export function lineSimilarity(
 		}
 	}
 	return common / Math.max(oldTokens.length, currentTokens.length);
+}
+
+/** Bag-of-words overlap over content tokens: 1 for identical content, 0 for disjoint or punctuation-only. */
+export function lineSimilarity(
+	oldLine: string,
+	currentLine: string,
+	wordTokenizer?: WordTokenizer
+): number {
+	return tokenBagOverlap(
+		contentTokens(oldLine, wordTokenizer),
+		contentTokens(currentLine, wordTokenizer)
+	);
 }
 
 /**
@@ -107,21 +122,37 @@ export function pairMovedBlocks(
 ): BlockPair[] {
 	const threshold = options.threshold ?? BLOCK_MATCH_THRESHOLD;
 	const maxBlockChars = options.maxBlockChars ?? MAX_BLOCK_CHARS;
+	const maxPairChecks = options.maxPairChecks ?? MAX_PAIR_CHECKS;
 	const { added, removed } = classifySideBlocks(differences);
 	if (!added.size || !removed.size) return [];
 
-	const candidates: BlockPair[] = [];
+	const addedEntries: Array<{ index: number; block: SideBlock; tokens: string[] }> = [];
 	for (const [addedIndex, addedBlock] of added) {
 		const addedText = addedBlock.lines.join('\n');
 		if (addedText.length > maxBlockChars) continue;
-		for (const [removedIndex, removedBlock] of removed) {
-			const removedText = removedBlock.lines.join('\n');
-			if (removedText.length > maxBlockChars) continue;
-			const score = lineSimilarity(removedText, addedText, wordTokenizer);
+		const tokens = contentTokens(addedText, wordTokenizer);
+		if (!tokens.length) continue;
+		addedEntries.push({ index: addedIndex, block: addedBlock, tokens });
+	}
+	const removedEntries: Array<{ index: number; block: SideBlock; tokens: string[] }> = [];
+	for (const [removedIndex, removedBlock] of removed) {
+		const removedText = removedBlock.lines.join('\n');
+		if (removedText.length > maxBlockChars) continue;
+		const tokens = contentTokens(removedText, wordTokenizer);
+		if (!tokens.length) continue;
+		removedEntries.push({ index: removedIndex, block: removedBlock, tokens });
+	}
+	if (!addedEntries.length || !removedEntries.length) return [];
+	if (addedEntries.length * removedEntries.length > maxPairChecks) return [];
+
+	const candidates: BlockPair[] = [];
+	for (const addedEntry of addedEntries) {
+		for (const removedEntry of removedEntries) {
+			const score = tokenBagOverlap(removedEntry.tokens, addedEntry.tokens);
 			if (score >= threshold) {
 				candidates.push({
-					added: { ...addedBlock, differenceIndex: addedIndex },
-					removed: { ...removedBlock, differenceIndex: removedIndex },
+					added: { ...addedEntry.block, differenceIndex: addedEntry.index },
+					removed: { ...removedEntry.block, differenceIndex: removedEntry.index },
 					score,
 				});
 			}
@@ -156,9 +187,17 @@ export function movePairingsFromPairs(pairs: readonly BlockPair[]): Map<number, 
 	return pairings;
 }
 
-/** Stable session key for a move pair: the removed block's exact content. */
-export function movePairKey(removedLines: readonly string[]): string {
-	return removedLines.join('\n');
+/** Stable session key for a move pair; optionally qualified by hunk start lines. */
+export function movePairKey(
+	removedLines: readonly string[],
+	removedStart?: number,
+	addedStart?: number
+): string {
+	const content = removedLines.join('\n');
+	if (removedStart !== undefined && addedStart !== undefined) {
+		return `${removedStart}:${addedStart}:${content}`;
+	}
+	return content;
 }
 
 /** Drops pairs the user split apart, so display and actions share one truth. */
@@ -167,5 +206,11 @@ export function filterUnpairedMoves(
 	unpairedKeys: ReadonlySet<string>
 ): BlockPair[] {
 	if (!unpairedKeys.size) return [...pairs];
-	return pairs.filter((pair) => !unpairedKeys.has(movePairKey(pair.removed.lines)));
+	return pairs.filter(
+		(pair) =>
+			!unpairedKeys.has(movePairKey(pair.removed.lines)) &&
+			!unpairedKeys.has(
+				movePairKey(pair.removed.lines, pair.removed.start, pair.added.start)
+			)
+	);
 }

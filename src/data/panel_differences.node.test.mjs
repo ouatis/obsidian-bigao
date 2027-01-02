@@ -88,3 +88,34 @@ test('falls back to whole-line highlighting when the document-wide token budget 
   assert.equal(differences.length, 50);
   assert.deepEqual(differences.at(-1).ranges, [{ from: 0, to: newLine.length }]);
 });
+
+test('treats a verbatim blank-line-separated Markdown paragraph move as unchanged', () => {
+  const current = ['# Title', '', 'Paragraph A stays first.', '', 'Paragraph C moves up.', '', 'Paragraph B moved to the bottom.'].join('\n');
+  const other = ['# Title', '', 'Paragraph A stays first.', '', 'Paragraph B moved to the bottom.', '', 'Paragraph C moves up.'].join('\n');
+  assert.deepEqual(computePanelDifferences(current, other, tokenize), []);
+  assert.deepEqual(computePanelDifferences(other, current, tokenize), []);
+});
+
+test('treats blank-line insertion/removal symmetrically without phantom removed counts', () => {
+  assert.deepEqual(computePanelDifferences('hello\n\nworld', 'hello\nworld', tokenize), []);
+  assert.deepEqual(computePanelDifferences('hello\nworld', 'hello\n\nworld', tokenize), []);
+});
+
+test('normalizes LF vs CRLF so line-ending differences do not flag the whole document', () => {
+  const shared = Array.from({ length: 300 }, (_, i) => `line ${i} body`).join('\n');
+  const lfNote = `inserted line\n${shared}`;
+  const crlfNote = shared.replaceAll('\n', '\r\n');
+  const differences = computePanelDifferences(lfNote, crlfNote, tokenize);
+  assert.equal(differences.length, 1);
+  assert.equal(differences[0].a, 0);
+});
+
+test('bounds pathological 4000-line dissimilar notes without freezing', () => {
+  const left = Array.from({ length: MAX_PANEL_LINES }, (_, i) => `left-${i}-unique-text`).join('\n');
+  const right = Array.from({ length: MAX_PANEL_LINES }, (_, i) => `right-${i}-other-words`).join('\n');
+  const started = performance.now();
+  const differences = computePanelDifferences(left, right, tokenize);
+  const elapsed = performance.now() - started;
+  assert.ok(Array.isArray(differences));
+  assert.ok(elapsed < 1000, `Expected bounded computePanelDifferences, took ${elapsed.toFixed(1)}ms`);
+});

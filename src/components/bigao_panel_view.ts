@@ -11,6 +11,7 @@ import {
 } from '../data/panel_differences.ts';
 import { namespacedId } from '../ids.ts';
 import { tokenizeWords } from '../utils/word_diff.ts';
+import { countLines } from '../utils/string_utils.ts';
 import { readOpenEditorText } from '../utils/open_editor_text.ts';
 import { getStrings } from '../i18n.ts';
 import { renderFull, scrollToLine } from './bigao_panel_render.ts';
@@ -64,6 +65,7 @@ export class BigaoPanelView extends ItemView {
 		this.targetFile = null;
 		this.compareFile = null;
 		this.sourceLeaf = null;
+		this.body = null;
 		if (this.renderTimer !== null) window.clearTimeout(this.renderTimer);
 		if (this.followTimer !== null) window.clearTimeout(this.followTimer);
 		this.renderTimer = null;
@@ -126,6 +128,7 @@ export class BigaoPanelView extends ItemView {
 		const compareFile = this.compareFile;
 		try {
 			if (!targetFile || !compareFile) {
+				this.body = null;
 				this.contentEl.empty();
 				this.contentEl.createDiv({
 					cls: 'bigao-panel__empty',
@@ -139,11 +142,11 @@ export class BigaoPanelView extends ItemView {
 				this.readOpenEditorText(compareFile),
 			]);
 			if (revision !== this.renderRevision) return;
-			const lines = currentText.split('\n');
 			if (
-				lines.length > MAX_PANEL_LINES ||
-				otherText.split('\n').length > MAX_PANEL_LINES
+				countLines(currentText) > MAX_PANEL_LINES ||
+				countLines(otherText) > MAX_PANEL_LINES
 			) {
+				this.body = null;
 				this.contentEl.empty();
 				this.contentEl.createDiv({
 					cls: 'bigao-panel__empty',
@@ -152,6 +155,7 @@ export class BigaoPanelView extends ItemView {
 				return;
 			}
 
+			const lines = currentText.replace(/\r\n?/g, '\n').split('\n');
 			const differences = computePanelDifferences(
 				currentText,
 				otherText,
@@ -160,7 +164,7 @@ export class BigaoPanelView extends ItemView {
 			this.contentEl.empty();
 			this.buildChrome(differences.length);
 			this.body = renderFull(this.contentEl, lines, differences);
-			this.followCursor(false);
+			this.followCursor(true);
 		} catch (error) {
 			if (revision !== this.renderRevision) return;
 			console.error(getStrings().logPanelRefreshFailed, error);
@@ -257,6 +261,10 @@ export class BigaoPanelView extends ItemView {
 
 	override async onClose(): Promise<void> {
 		this.renderRevision += 1;
+		this.targetFile = null;
+		this.compareFile = null;
+		this.sourceLeaf = null;
+		this.body = null;
 		if (this.renderTimer !== null) window.clearTimeout(this.renderTimer);
 		if (this.followTimer !== null) window.clearTimeout(this.followTimer);
 		this.renderTimer = null;

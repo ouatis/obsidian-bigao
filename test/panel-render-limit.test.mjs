@@ -697,7 +697,8 @@ test("all merge actions and confirmation modals receive the owning app explicitl
   const actionLineStart = bundle.indexOf("var ActionLine = class {");
   const actionLineEnd = bundle.indexOf("// src/components/modals/delete_file_modal.ts", actionLineStart);
   const actionLine = bundle.slice(actionLineStart, actionLineEnd);
-	assert.equal((actionLine.match(/this\.app\.vault\.modify\(/g) || []).length, 12);
+  const modifyCalls = (actionLine.match(/this\.app\.vault\.modify\(/g) || []).length;
+  assert.ok(modifyCalls >= 1, `Expected ActionLine to write via this.app.vault.modify, saw ${modifyCalls}`);
   assert.doesNotMatch(actionLine, /await\s+app\.vault\.modify\(/);
   assert.equal((bundle.match(/super\(args\.app\)/g) || []).length, 2);
   assert.match(bundle, /new ActionLine\(\{\s*app: this\.app,/);

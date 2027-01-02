@@ -1,6 +1,12 @@
-import { structuredPatch } from 'diff';
+import { structuredPatch, type StructuredPatchOptionsAbortable } from 'diff';
+import {
+	COMPARISON_DIFF_TIMEOUT_MS,
+	MAX_COMPARISON_CHARACTERS,
+	MAX_COMPARISON_DIFF_EDITS,
+} from './comparison_limits.ts';
 import { FileDifferences } from './file_differences.ts';
 import { lineSimilarity, pairMovedBlocks } from './block_pairing.ts';
+import { countLines } from '../utils/string_utils.ts';
 
 export interface CharacterRange {
 	from: number;
@@ -134,23 +140,29 @@ export function computePanelDifferences(
 	wordTokenizer?: WordTokenizer
 ): PanelDifference[] {
 	const differences: PanelDifference[] = [];
-	const currentLines = (docText || '').split('\n');
-	const otherLines = (otherText || '').split('\n');
+	const normalizedCurrent = (docText || '').replace(/\r\n?/g, '\n');
+	const normalizedOther = (otherText || '').replace(/\r\n?/g, '\n');
+	const currentLines = normalizedCurrent.split('\n');
 	if (
-		currentLines.length > MAX_PANEL_LINES ||
-		otherLines.length > MAX_PANEL_LINES
+		countLines(normalizedCurrent) > MAX_PANEL_LINES ||
+		countLines(normalizedOther) > MAX_PANEL_LINES ||
+		normalizedCurrent.length > MAX_COMPARISON_CHARACTERS ||
+		normalizedOther.length > MAX_COMPARISON_CHARACTERS
 	) {
 		return differences;
 	}
 
-	let patchCurrent = docText || '';
-	let patchOther = otherText || '';
-	if (patchCurrent && !/\r?\n$/.test(patchCurrent)) patchCurrent += '\n';
-	if (patchOther && !/\r?\n$/.test(patchOther)) patchOther += '\n';
-	const parsed = structuredPatch('', '', patchOther, patchCurrent, '', '', {
+	let patchCurrent = normalizedCurrent;
+	let patchOther = normalizedOther;
+	if (patchCurrent && !patchCurrent.endsWith('\n')) patchCurrent += '\n';
+	if (patchOther && !patchOther.endsWith('\n')) patchOther += '\n';
+	const diffOptions = {
 		context: 0,
-	});
-	if (!parsed.hunks.length) return differences;
+		maxEditLength: MAX_COMPARISON_DIFF_EDITS,
+		timeout: COMPARISON_DIFF_TIMEOUT_MS,
+	} as StructuredPatchOptionsAbortable;
+	const parsed = structuredPatch('', '', patchOther, patchCurrent, '', '', diffOptions);
+	if (!parsed || !parsed.hunks.length) return differences;
 
 	const changes = FileDifferences.fromParsedDiff(parsed).differences;
 	const budget = { remaining: MAX_LCS_CELLS };
@@ -167,20 +179,38 @@ export function computePanelDifferences(
 			if (!currentLine.trim()) continue;
 
 			let match = -1;
-			if (
-				pair.added.lines.length === pair.removed.lines.length ||
-				pair.added.lines.length * pair.removed.lines.length > MAX_LINE_MATCH_PAIRS
-			) {
+			if (pair.added.lines.length * pair.removed.lines.length > MAX_LINE_MATCH_PAIRS) {
 				match = index < pair.removed.lines.length ? index : -1;
 			} else {
-				let bestScore = 0;
-				for (let candidateIndex = 0; candidateIndex < pair.removed.lines.length; candidateIndex += 1) {
-					if (used.has(candidateIndex)) continue;
-					const candidateLine = String(pair.removed.lines[candidateIndex] || '').replace(/\r$/, '');
-					const score = lineSimilarity(candidateLine, currentLine, wordTokenizer);
-					if (score > bestScore) {
-						bestScore = score;
-						match = candidateIndex;
+				// Prefer an exact line match first (handles `\n\n`-separated moved
+				// paragraphs where `[para, ""]` pairs with `["", para]`).
+				if (
+					index < pair.removed.lines.length &&
+					!used.has(index) &&
+					String(pair.removed.lines[index] || '').replace(/\r$/, '') === currentLine
+				) {
+					match = index;
+				} else {
+					for (let candidateIndex = 0; candidateIndex < pair.removed.lines.length; candidateIndex += 1) {
+						if (used.has(candidateIndex)) continue;
+						const candidateLine = String(pair.removed.lines[candidateIndex] || '').replace(/\r$/, '');
+						if (candidateLine === currentLine) {
+							match = candidateIndex;
+							break;
+						}
+					}
+				}
+				if (match < 0) {
+					let bestScore = 0;
+					for (let candidateIndex = 0; candidateIndex < pair.removed.lines.length; candidateIndex += 1) {
+						if (used.has(candidateIndex)) continue;
+						const candidateLine = String(pair.removed.lines[candidateIndex] || '').replace(/\r$/, '');
+						if (!candidateLine.trim()) continue;
+						const score = lineSimilarity(candidateLine, currentLine, wordTokenizer);
+						if (score > bestScore) {
+							bestScore = score;
+							match = candidateIndex;
+						}
 					}
 				}
 			}
@@ -228,8 +258,11 @@ export function computePanelDifferences(
 			if (!currentLine.trim()) continue;
 
 			let match = -1;
+			const positionalOld = index < oldLines.length
+				? String(oldLines[index] || '').replace(/\r$/, '')
+				: '';
 			if (
-				oldLines.length === newLines.length ||
+				(oldLines.length === newLines.length && Boolean(positionalOld.trim()) && !usedOld.has(index)) ||
 				oldLines.length * newLines.length > MAX_LINE_MATCH_PAIRS
 			) {
 				match = index < oldLines.length ? index : -1;
@@ -238,6 +271,7 @@ export function computePanelDifferences(
 				for (let candidateIndex = 0; candidateIndex < oldLines.length; candidateIndex += 1) {
 					if (usedOld.has(candidateIndex)) continue;
 					const candidate = String(oldLines[candidateIndex] || '').replace(/\r$/, '');
+					if (!candidate.trim()) continue;
 					const score = lineSimilarity(candidate, currentLine, wordTokenizer);
 					if (score > bestScore) {
 						bestScore = score;
@@ -274,6 +308,7 @@ export function computePanelDifferences(
 		for (let index = 0; index < oldLines.length; index += 1) {
 			if (usedOld.has(index)) continue;
 			if (globallyUsedOld.has(change.file1Start + index)) continue;
+			if (!String(oldLines[index] || '').trim()) continue;
 			removedLineCount += 1;
 		}
 		if (removedLineCount > 0) {

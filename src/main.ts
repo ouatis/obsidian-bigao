@@ -30,7 +30,7 @@ import { RiskyActionModal } from './components/modals/risky_action_modal.ts';
 import { applyPalette, clearPalette } from './utils/palette.ts';
 import { registerInlineDiffRuntime, scheduleInlineDiffRefresh } from './components/inline_diff.ts';
 import { configurePluginId, namespacedId } from './ids.ts';
-import { configureStorage } from './utils/app_storage.ts';
+import { clearStorage, configureStorage } from './utils/app_storage.ts';
 import { getStrings } from './i18n.ts';
 
 export default class FileDiffPlugin extends Plugin {
@@ -51,6 +51,11 @@ export default class FileDiffPlugin extends Plugin {
 		const t = getStrings();
 
 		applyPalette();
+		this.registerEvent(
+			this.app.workspace.on('window-open', (_workspaceWindow, win) => {
+				applyPalette(win?.document);
+			})
+		);
 		registerInlineDiffRuntime(this);
 
 		// Comparisons persist in plugin data; after a restart the layout is
@@ -164,6 +169,12 @@ export default class FileDiffPlugin extends Plugin {
 			id: namespacedId('find-sync-conflicts'),
 			name: t.commandFindSyncConflicts,
 			callback: async () => {
+				const syncConflicts = this.findSyncConflicts();
+				if (syncConflicts.length === 0) {
+					new Notice(getStrings().noticeNoSyncConflicts);
+					return;
+				}
+
 				// Show warning when this option is selected for the first time
 				if (!this.app.loadLocalStorage(this.fileDiffMergeWarningKey)) {
 					await this.showRiskyActionModal();
@@ -171,8 +182,6 @@ export default class FileDiffPlugin extends Plugin {
 						return;
 					}
 				}
-
-				const syncConflicts = this.findSyncConflicts();
 
 				for (const syncConflict of syncConflicts) {
 					const continuePromise = new Promise<boolean>((resolve) => {
@@ -182,6 +191,9 @@ export default class FileDiffPlugin extends Plugin {
 							showMergeOption: true,
 							continueCallback: async (shouldContinue: boolean) =>
 								resolve(shouldContinue),
+						}).catch((error: unknown) => {
+							console.error(getStrings().logFullDiffFailed, error);
+							resolve(false);
 						});
 					});
 
@@ -198,6 +210,7 @@ export default class FileDiffPlugin extends Plugin {
 		// Do not detach view leaves here: resetting leaves on unload moves a
 		// user-relocated pane back to its default position on the next load.
 		clearPalette();
+		clearStorage();
 		void this.saveSplitComparisons();
 	}
 

@@ -13,6 +13,11 @@ export const ZH_CN: Strings = {
 	noticeNoOtherNotes: '库里没有其他笔记可作为对照',
 	noticeOpenEditorFirst: '比稿：请先在笔记编辑窗格中打开一篇稿子',
 	noticeOpenFailed: (error) => `比稿：打开分屏对照失败 —— ${error}`,
+	noticeNoSyncConflicts: '比稿：未找到同步冲突文件',
+	noticeMergeStale: '比稿：稿件在差异加载后已变动，已刷新内容，请确认后再操作。',
+	noticeMergeFailed: (error) => `比稿：写入稿件失败 —— ${error}`,
+	noticeDeleteFailed: (error) => `比稿：移入回收站失败 —— ${error}`,
+	errorFileDeleted: (name) => `「${name}」已被删除或移走。`,
 	errorPaneNotLoaded: (name) => `「${name}」没有载入分屏窗格`,
 
 	pickerPlaceholder: '选择一篇作为对照稿…（可输入名称或路径筛选）',
